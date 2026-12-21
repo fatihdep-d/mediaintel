@@ -1,1 +1,1 @@
-<a class="logo" href="/"><img width="50" height="50" src="/assets/mi.svg" alt=""><span>Media<em>Intelektual</em><small>{{$tag}}</small></span></a>
+<a class="logo" href="/"><svg class="brandMark" viewBox="0 0 64 60" aria-hidden="true"><use href="/assets/mi.svg?v=2#mark"/></svg><span>Media<em>Intelektual</em><small>{{$tag}}</small></span></a>

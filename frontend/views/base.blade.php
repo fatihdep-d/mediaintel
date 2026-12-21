@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@yield('title','Berita terkini') | MediaIntelektual</title>
-<link rel="icon" href="/assets/mi.svg">
+<link rel="icon" href="/assets/mi.svg?v=2">
 <link rel="preload" href="/assets/source.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/app.css"><script src="/assets/app.js" defer></script>
 <script src="/assets/carousel.js" defer></script>

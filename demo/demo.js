@@ -102,7 +102,7 @@
     author = (s) => esc(find(db.users, s.author)?.name),
     link = (s) => `/berita/?id=${s.id}`,
     img = (s) => `<img src="${esc(s.image)}" alt="">`;
-  const logo = `<a class="logo" href="/"><img width="50" height="50" src="/assets/mi.svg" alt=""><span>Media<em>Intelektual</em><small>${esc(db.tag)}</small></span></a>`;
+  const logo = `<a class="logo" href="/"><svg class="brandMark" viewBox="0 0 64 60" aria-hidden="true"><use href="/assets/mi.svg?v=2#mark"/></svg><span>Media<em>Intelektual</em><small>${esc(db.tag)}</small></span></a>`;
   const bar = `<div class="demoBar"><span>Demo · Data contoh di browser ini</span>${user ? '<a href="/ruang">Dashboard</a>' : ""}<a href="/admin">Admin</a><a href="/redaksi">Redaksi</a><button id="reset">Reset demo</button></div>`;
   const msg = sessionStorage.miNotice
     ? `<p class="notice">${esc(sessionStorage.miNotice)}</p>`

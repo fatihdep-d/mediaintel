@@ -1,1 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50"><rect width="50" height="50" rx="11" fill="#134bce"/><path fill="white" d="M7 39V15h7l6 12 6-12h7v24h-6V24l-5 11h-4l-5-11v15zm30 0V15h6v24z"/><path fill="#ed202e" d="M37 5h6v6h-6z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 60">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      :root { --mi-ink: #dfeeff; --mi-blue: #6cbcff; --mi-fold: #3184ff; --mi-dot: #ff5366; }
+    }
+  </style>
+  <g id="mark">
+    <defs>
+      <linearGradient id="page" x1="0" y1="0" x2=".65" y2="1">
+        <stop stop-color="var(--mi-blue, #227afa)"/>
+        <stop offset="1" stop-color="var(--mi-fold, #0844ba)"/>
+      </linearGradient>
+    </defs>
+    <!-- The inner edges of the two pages trace a fountain pen nib. -->
+    <path fill="var(--mi-ink, #0b2d68)" d="M1 6 32 24 19 44l5 14L1 48Z"/>
+    <path fill="url(#page)" d="M1 6 15 14v40L1 48ZM63 6 32 24l13 20-5 14 23-10Z"/>
+    <path fill="var(--mi-ink, #0b2d68)" d="M30.6 23.5h2.8v16h-2.8Z"/>
+    <circle fill="var(--mi-ink, #0b2d68)" cx="32" cy="40" r="4.3"/>
+    <circle fill="var(--mi-dot, #e21939)" cx="32" cy="9.5" r="8"/>
+  </g>
+</svg>
