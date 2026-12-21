@@ -1,0 +1,15 @@
+Foto ilustrasi untuk demo lokal dari Unsplash
+island.jpg    https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86
+coast.jpg    https://images.unsplash.com/photo-1537953773345-d172ccf13cf1
+ball.jpg    https://images.unsplash.com/photo-1574629810360-7efbbe195018
+library.jpg    https://images.unsplash.com/photo-1521587760476-6c12a4b040da
+money.jpg    https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3
+coffee.jpg    https://images.unsplash.com/photo-1442512595331-e89e73853f31
+office.jpg    https://images.unsplash.com/photo-1497366754035-f200968a6e72
+rain.jpg    https://images.unsplash.com/photo-1519692933481-e162a57d6721
+law.jpg    https://images.unsplash.com/photo-1589829545856-d10d557cf95f
+port.jpg    https://images.unsplash.com/photo-1578575437130-527eed3abbec
+sea.jpg    https://images.unsplash.com/photo-1507525428034-b723cf961d3e
+rice.jpg    https://images.unsplash.com/photo-1537996194471-e657df975ab4
+city.jpg    https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b
+field.jpg    https://images.unsplash.com/photo-1526232761682-d26e03ac148e

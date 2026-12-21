@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+*.sql
+!backend/database/mediaintel.sql
+*.zip
+*.key
+*.pem
+backend/vendor/
+backend/database/*.sqlite*
+backend/storage/**
+!backend/storage/**/
+!backend/storage/**/.gitignore
+backend/bootstrap/cache/*.php
+*.log
+AKSES*.txt
+node_modules/
