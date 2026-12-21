@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>MediaIntelektual · Demo</title>
+    <link rel="icon" href="/assets/mi.svg" />
+    <link
+      rel="preload"
+      href="/assets/source.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/assets/app.css" />
+    <style>
+      .demoBar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px 16px;
+        flex-wrap: wrap;
+        background: #152238;
+        color: white;
+        font-size: 14px;
+        padding: 7px 12px;
+      }
+      .demoBar a,
+      .demoBar button {
+        color: white;
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        font-size: 14px;
+      }
+      .demoBar button {
+        background: none;
+        border: 0;
+        padding: 0;
+      }
+      .focus .demoBar {
+        display: none;
+      }
+      img[hidden] {
+        display: none;
+      }
+      body {
+        overflow-wrap: anywhere;
+      }
+    </style>
+    <script defer src="/seed.js"></script>
+    <script defer src="/demo.js"></script>
+    <script defer src="/assets/app.js"></script>
+  </head>
+  <body>
+    <noscript>Aktifkan JavaScript untuk melihat demo.</noscript>
+  </body>
+</html>
