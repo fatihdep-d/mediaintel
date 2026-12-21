@@ -14,46 +14,7 @@
       crossorigin
     />
     <link rel="stylesheet" href="/assets/app.css" />
-    <style>
-      .demoBar {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px 16px;
-        flex-wrap: wrap;
-        background: #152238;
-        color: white;
-        font-size: 14px;
-        padding: 7px 12px;
-      }
-      .demoBar a,
-      .demoBar button {
-        color: white;
-        font-weight: 700;
-        text-decoration: underline;
-        text-underline-offset: 3px;
-        font-size: 14px;
-      }
-      .demoBar button {
-        background: none;
-        border: 0;
-        padding: 0;
-      }
-      @media (max-width: 560px) {
-        .demoBar { gap: 3px 12px; }
-        .demoBar span { width: 100%; text-align: center; color: #d4e0f1; }
-        .demoBar a, .demoBar button { min-height: 30px; display: inline-flex; align-items: center; }
-      }
-      .focus .demoBar {
-        display: none;
-      }
-      img[hidden] {
-        display: none;
-      }
-      body {
-        overflow-wrap: anywhere;
-      }
-    </style>
+    <link rel="stylesheet" href="/edition.css" />
     <script defer src="/seed.js"></script>
     <script defer src="/demo.js"></script>
     <script defer src="/assets/app.js"></script>
@@ -61,6 +22,11 @@
     <script defer src="/assets/carousel.js"></script>
   </head>
   <body id="atas">
+    <div class="skeleton" aria-label="Memuat halaman">
+      <div></div>
+      <div></div>
+      <div></div>
+    </div>
     <noscript>Aktifkan JavaScript untuk melihat demo.</noscript>
   </body>
 </html>

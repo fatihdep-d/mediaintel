@@ -10,15 +10,42 @@ document.querySelectorAll('.slides').forEach(root => {
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const wrap = i => (i + slides.length) % slides.length
   let index = 0, timer, drag, suppressClick = false
-  let hovering = false, visible = true
+  let hovering = false, visible = true, paused = false
+  const interval = 5500
+  const pause = root.querySelector('[data-pause]')
+  const meter = root.querySelector('.slideClock')?.animate(
+    [{transform: 'scaleX(0)'}, {transform: 'scaleX(1)'}],
+    {duration: interval, fill: 'both'}
+  )
+  let remaining = interval, since
+  if (pause) {
+    root.querySelector('[data-next]').onclick = () => move(1)
+    root.querySelector('[data-prev]').onclick = () => move(-1)
+    pause.onclick = () => {
+      paused = !paused
+      pause.textContent = paused ? '▶' : 'Ⅱ'
+      pause.setAttribute('aria-label', paused ? 'Putar otomatis' : 'Jeda pergeseran')
+      schedule()
+    }
+  }
 
   function schedule() {
     clearTimeout(timer)
-    if (!motion.matches && !hovering && visible && !document.hidden && !drag &&
-        !root.querySelector(':focus-visible')) timer = setTimeout(() => move(1), 2500)
+    if (since != null) remaining = Math.max(0, remaining - (performance.now() - since))
+    since = null
+    meter?.pause()
+    if (pause) pause.hidden = motion.matches
+    if (!motion.matches && !paused && !hovering && visible && !document.hidden && !drag &&
+        !root.querySelector(':focus-visible') && !document.querySelector('dialog[open]')) {
+      since = performance.now()
+      meter?.play()
+      timer = setTimeout(() => move(1), remaining)
+    }
   }
 
   function settle() {
+    const counter = root.querySelector('output')
+    if (counter) counter.textContent = [index + 1, slides.length].map(n => String(n).padStart(2, '0')).join(' / ')
     slides.forEach((slide, i) => {
       slide.getAnimations().forEach(a => a.cancel())
       slide.style.removeProperty('transform')
@@ -30,6 +57,9 @@ document.querySelectorAll('.slides').forEach(root => {
 
   function move(step, offset = 0) {
     if (drag) return
+    remaining = interval
+    since = null
+    if (meter) meter.currentTime = 0
     const outgoing = slides[index]
     const transferFocus = outgoing === document.activeElement
     index = wrap(index + step)
@@ -58,7 +88,7 @@ document.querySelectorAll('.slides').forEach(root => {
   root.addEventListener('dragstart', e => e.preventDefault())
   root.addEventListener('pointerdown', e => {
     // The outgoing slide is inert, so a drag mid-transition can start on the root.
-    if (!e.isPrimary || e.button !== 0 || e.target.closest('.dots')) return
+    if (!e.isPrimary || e.button !== 0 || e.target.closest('button,.slideControls')) return
     suppressClick = false
     settle()
     drag = {id:e.pointerId, x:e.clientX, y:e.clientY, offset:0}
@@ -105,6 +135,7 @@ document.querySelectorAll('.slides').forEach(root => {
   root.addEventListener('focusout', () => queueMicrotask(schedule))
   motion.addEventListener('change', schedule)
   document.addEventListener('visibilitychange', schedule)
+  document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('toggle', schedule))
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting
     schedule()

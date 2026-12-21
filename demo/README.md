@@ -12,17 +12,17 @@ Branch `demo-netlifys` berisi simulasi lokal di browser. Siapa pun yang dapat me
 ## Alur presentasi
 
 1. Dari /, cari Makassar, baca artikel, simpan dan coba kirim komentar. Buat laporan di /lapor.
-2. Pilih Admin di bagian atas atau buka /admin. Tekan Masuk. Setujui komentar dan tugaskan laporan ke Redaksi Demo.
-3. Pilih Redaksi atau buka /redaksi dan tekan Masuk. Buka Laporan warga, pilih Tulis berita dari laporan, isi minimal 30 karakter lalu ajukan.
+2. Buka menu Demo, pilih Masuk sebagai admin atau buka /admin. Tekan Masuk. Setujui komentar dan tugaskan laporan ke Redaksi Demo.
+3. Buka menu Demo, pilih Masuk sebagai redaksi atau buka /redaksi dan tekan Masuk. Buka Laporan warga, pilih Tulis berita dari laporan, isi minimal 30 karakter, periksa Pratinjau lalu ajukan.
 4. Masuk kembali sebagai Admin. Buka Tinjauan dan terbitkan naskah atau kembalikan dengan catatan. Berita terjadwal menggunakan WITA dan diperiksa saat halaman dimuat.
 5. Buka portal untuk melihat hasil. Reset demo mengembalikan berita, akun, laporan, komentar, tema dan simpanan awal pada browser tersebut.
 
-## Ruang iklan
+## Edisi demo
 
-Beranda memiliki satu ruang iklan di bawah berita utama (`home-banner`). Ruang kedua (`sidebar`) mengikuti Terpopuler atau Berita Terkait. Pada HP, keduanya menggunakan format horizontal. Mode Fokus menyembunyikan kolom samping.
+Blok Suara warga menggantikan ruang iklan kosong. Berita tambahan di `demo/edition.json` disisipkan sekali saat browser pertama kali membuka edisi ini. Sebagian foto ilustrasi digunakan kembali. Pilihan Editor, Sorotan Redaksi, dan kanal di beranda diisi otomatis. Grafik tujuh hari menyimulasikan distribusi total tayangan, tanpa pelacakan pengunjung.
 
-Kedua ruang hanya menampilkan label Iklan. Belum ada skrip, ID penerbit, atau permintaan ke Google. Untuk integrasi mendatang, cari `data-ad-slot` di `demo/demo.js` dan `frontend/views`. Nama tersebut menandai posisi internal. Sesuaikan kebijakan keamanan konten di server yang digunakan saat integrasi iklan sudah disetujui.
+Menu Aa mengatur ukuran huruf, jenis huruf dan mode fokus. Tombol WhatsApp membuka halaman berbagi tanpa mengirim pesan otomatis. Tautan ke artikel yang dibuat atau diubah di perangkat ini tidak memindahkan isi artikel ke browser lain.
 
 ## Pemeliharaan
 
-Build menyalin aset dan lisensi asli, memuat ikon SVG dan membaca data berita dari DatabaseSeeder.php. Template interaktif di demo.js mengikuti struktur Blade. Perubahan layout Blade perlu disesuaikan secara manual. Foto dikompresi sebelum disimpan. Ruang localStorage terbatas, sehingga sebaiknya gunakan sedikit foto berukuran kecil.
+Build menyalin aset dan lisensi asli, memuat ikon SVG dan membaca data berita dari DatabaseSeeder.php. Tampilan demo di `demo.js` dan `edition.css` terpisah dari halaman Laravel. Foto dikompresi sebelum disimpan. Ruang localStorage terbatas, sehingga sebaiknya gunakan sedikit foto berukuran kecil.
