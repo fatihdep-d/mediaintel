@@ -96,6 +96,7 @@ const escape = (v) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 function metadata(path, title, desc, photo, type) {
+  const pageTitle = type === "article" ? title + " · MediaIntelektual" : title;
   const values = {
     "og:type": type,
     "og:locale": "id_ID",
@@ -107,7 +108,7 @@ function metadata(path, title, desc, photo, type) {
   };
   return html.replace(
     /<title>.*?<\/title>/,
-    () => `<title>${escape(title)} · MediaIntelektual</title>
+    () => `<title>${escape(pageTitle)}</title>
     <meta name="description" content="${escape(desc)}">
     <meta name="twitter:card" content="summary_large_image">
     ${Object.entries(values)
