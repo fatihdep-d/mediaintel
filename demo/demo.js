@@ -134,7 +134,13 @@
 <form id="cari" class="wrap search" action="/" ${q.has("q") ? "" : "hidden"}>${icon("search")}<input type="search" name="q" value="${esc(search)}" placeholder="Cari berita, topik, atau lokasi…" maxlength="90"><button class="btn">Cari</button></form>
 <div class="line"><div class="wrap ticker"><strong>Headline<span class="wide"> Hari Ini</span></strong><div class="strip">${map(published.slice(0, 4), (s) => `<a href="${link(s)}"><b>${ch(s)}</b>${esc(s.title)}</a>`)}</div></div></div>
 <div class="line"><div class="wrap chips"><b>Topik</b>${map(["Makassar", "BMKG", "Sulawesi", "Toraja", "Wisata", "Sepak Bola", "Pendidikan"], (t) => `<a href="/?q=${encodeURIComponent(t)}">#${t.replaceAll(" ", "")}</a>`)}</div></div></header>
-<main class="wrap main">${body}</main><footer><div class="wrap flex">${logo}<div>Demo · Berita dan statistik awal merupakan data contoh.</div><a href="/lapor">Lapor kejadian →</a></div></footer>`;
+<main class="wrap main">${body}</main><footer><div class="wrap">
+<div class="footer-grid">
+ <div class="footer-brand">${logo}<p>Portal berita Makassar dan Sulawesi Selatan.</p></div>
+ ${seed.footerLinks}
+</div>
+<div class="footer-end"><span>© ${new Date(now).getFullYear()} MediaIntelektual</span><span>Demo · Berita dan statistik awal merupakan data contoh.</span><a href="#atas">Kembali ke atas <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></a></div>
+</div></footer>`;
   }
   function popular(story) {
     const list = published
@@ -144,7 +150,7 @@
           (b.channel === story?.channel) - (a.channel === story?.channel) ||
           b.views - a.views,
       );
-    return `<aside class="popular"><h2>${story ? "Berita Terkait" : "Terpopuler"}</h2>${map(list.slice(0, 5), (s, i) => `<a href="${link(s)}"><strong>${i + 1}</strong><div><h3>${esc(s.title)}</h3><small>${ch(s)}</small></div></a>`)}</aside>`;
+    return `<div class="rail"><aside class="popular"><h2>${story ? "Berita Terkait" : "Terpopuler"}</h2>${map(list.slice(0, 5), (s, i) => `<a href="${link(s)}"><strong>${i + 1}</strong><div><h3>${esc(s.title)}</h3><small>${ch(s)}</small></div></a>`)}</aside><aside class="ad-slot ad-rail" data-ad-slot="sidebar" aria-label="Iklan"><span>Iklan</span></aside></div>`;
   }
   function home() {
     const saved = q.has("simpan"),
@@ -179,7 +185,8 @@
       home && lead.length
         ? `<div class="columns hero"><section class="slides" aria-label="Berita utama">${map(lead, (s, i) => `<a class="slide" href="${link(s)}" ${i ? "hidden" : ""}>${img(s)}<div class="heroText"><span class="badge">${ch(s)}</span><h1>${esc(s.title)}</h1><span class="meta">${icon("clock-3")} ${ago(s.time)} <i>·</i> ${author(s)}</span></div></a>`)}
 <div class="dots">${map(lead, (_, i) => `<button data-slide="${i}" aria-label="Berita utama ${i + 1}" class="${i ? "" : "on"}"></button>`)}</div></section>
-<aside class="picks"><h2>Sorotan Redaksi</h2>${map(lead.slice(1), (s) => `<a class="pick" href="${link(s)}">${img(s)}<div><b>${ch(s)}</b><h3>${esc(s.title)}</h3><small>${ago(s.time)}</small></div></a>`)}</aside></div>`
+<aside class="picks"><h2>Sorotan Redaksi</h2>${map(lead.slice(1), (s) => `<a class="pick" href="${link(s)}">${img(s)}<div><b>${ch(s)}</b><h3>${esc(s.title)}</h3><small>${ago(s.time)}</small></div></a>`)}</aside></div>
+<aside class="ad-slot ad-banner" data-ad-slot="home-banner" aria-label="Iklan"><span>Iklan</span></aside>`
         : ""
     }
 ${home ? "" : `<div class="crumb"><a href="/">Beranda</a> / ${heading}</div>`}

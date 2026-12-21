@@ -18,6 +18,7 @@
  @endforeach
  </aside>
 </div>
+<aside class="ad-slot ad-banner" data-ad-slot="home-banner" aria-label="Iklan"><span>Iklan</span></aside>
 @endif
 @php($heading=$saved?'Berita tersimpan':($kanal?($channels->firstWhere('id',$kanal)?->name??'Kanal'):($home?'Berita Terkini':(request()->has('q')?($q===''?'Pencarian':'Hasil pencarian “'.$q.'”'):'Indeks berita'))))
 @if(!$home)<div class="crumb"><a href="/">Beranda</a> / {{$heading}}</div> @endif

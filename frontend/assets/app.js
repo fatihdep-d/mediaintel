@@ -38,10 +38,6 @@ all('[data-save]').forEach(b=>b.onclick=()=>{
  if(new URLSearchParams(location.search).has('simpan'))location.replace(one('[data-saved]').href)
 })
 refresh();window.addEventListener('pageshow',refresh)
-all('[data-slide]').forEach((b,i)=>b.onclick=()=>{
- all('.slide').forEach((s,j)=>s.hidden=i!==j)
- all('[data-slide]').forEach((s,j)=>s.classList.toggle('on',i===j))
-})
 let size=20
 all('[data-size]').forEach(b=>b.onclick=()=>{
  size=Math.max(16,Math.min(30,size+2*Number(b.dataset.size)))

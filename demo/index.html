@@ -39,6 +39,11 @@
         border: 0;
         padding: 0;
       }
+      @media (max-width: 560px) {
+        .demoBar { gap: 3px 12px; }
+        .demoBar span { width: 100%; text-align: center; color: #d4e0f1; }
+        .demoBar a, .demoBar button { min-height: 30px; display: inline-flex; align-items: center; }
+      }
       .focus .demoBar {
         display: none;
       }
@@ -52,8 +57,9 @@
     <script defer src="/seed.js"></script>
     <script defer src="/demo.js"></script>
     <script defer src="/assets/app.js"></script>
+    <script defer src="/assets/carousel.js"></script>
   </head>
-  <body>
+  <body id="atas">
     <noscript>Aktifkan JavaScript untuk melihat demo.</noscript>
   </body>
 </html>

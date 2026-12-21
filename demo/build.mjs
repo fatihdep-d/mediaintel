@@ -24,13 +24,15 @@ function literal(pattern) {
   if (!value) throw Error("Check DatabaseSeeder layout");
   return JSON.parse(value.replaceAll("'", '"'));
 }
+// Shared static footer links, without Blade expressions.
+const footerLinks = read("frontend/views/footer-links.blade.php", "utf8");
 const channels = literal(/\$channels=(\[.*?\]);/);
 const articles = literal(/\$data=(\[[\s\S]*?\]);/);
 const views = literal(/'views'=>(\[.*?\])/);
 if (articles.length !== views.length) throw Error("Missing views");
 write(
   "dist/seed.js",
-  "const seed=" + JSON.stringify({ channels, articles, views, icons }),
+  "const seed=" + JSON.stringify({ channels, articles, views, icons, footerLinks }),
 );
 
 // Netlify Drop can omit rewrite rules. Serve each screen directly as well.
