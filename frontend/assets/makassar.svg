@@ -1,0 +1,86 @@
+<svg viewBox="0 0 1440 126" width="1440" height="126" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="haze" x2="0" y2="1">
+      <stop stop-color="#549cf2" stop-opacity="0"/>
+      <stop offset="1" stop-color="#549cf2" stop-opacity=".17"/>
+    </linearGradient>
+    <pattern id="glass" width="6" height="7" patternUnits="userSpaceOnUse">
+      <path fill="#386299" d="M0 0h3v3H0z"/>
+    </pattern>
+    <g id="palm" fill="#0a2143">
+      <path d="M-2 0Q-6-24 0-39Q-2-23 3 0ZM0-38q-13-3-17 12 10-10 17-9-12 2-9 17 4-11 10-16 7 4 9 16 4-13-7-18 9 1 18 11-3-14-18-14 6-6 14-5-10-6-17 4-9-12-20-5 12-1 20 7"/>
+    </g>
+    <g id="dome">
+      <path fill="#102f56" stroke="#376497" stroke-width="1.25" d="M-10 0Q-15-8 0-17Q15-8 10 0Z"/>
+      <path stroke="#376497" d="M0-22v5m0 0Q-7-9-5 0m5-17Q7-9 5 0"/>
+      <circle cy="-22" r="1.2" fill="#f4bb82"/>
+    </g>
+    <g id="tower">
+      <path fill="#113358" stroke="#39628c" d="M-4 0l2-47-2-6h8l-2 6L4 0Z"/>
+      <path d="M-2-53v-7l2-6 2 6v7Z" fill="#557fac"/>
+      <circle cy="-66" r="1" fill="#ffad8d"/>
+      <path d="M-4-51h8" stroke="#fabf89"/>
+    </g>
+    <g id="city">
+      <path d="M0 0v-21h23v-18h20v23h15v-39h9v-6h8v6h9v29h11v-11h24v17h9v-10h24V0Z" fill="#163963"/>
+      <path d="M27 0v-36h12V0m25 0v-51h15V0m19 0v-32h18V0m16 0v-28h17V0" fill="url(#glass)"/>
+      <path d="M27-29h3m3 7h3m28-21h3m3 7h3m0 8h3m23 7h3m32-1h3" stroke="#e0ab80" stroke-width="1.7"/>
+    </g>
+  </defs>
+  <path fill="url(#haze)" d="M0 0h1440v100H0z"/>
+  <g fill="#295288" opacity=".57">
+    <path d="M0 60q34-11 70 1l122-22 46 19 34-5 70 22 72-21 44 4 29-8 58 13 74 11 36-2 58 20 82-15 44 1 52-17 33 5 61-24 54 11 60-25 36 10 32-9 92 35 64-14 65 12 58-19v57H0Z"/>
+  </g>
+  <path d="M0 75q103-17 173-5l93-16 71 21 55-6 30 9 39-7 31 7 25-4 65 12 52-3 80 11 120-13 91-6 32 8 55-17 84-2 88-18 35 8 41-5 81 25 149-16v43H0Z" fill="#183b67"/>
+  <use href="#city" transform="translate(10 96)"/>
+  <use href="#city" transform="translate(310 96) scale(.85 .72)"/>
+  <use href="#city" transform="translate(1060 96) scale(.8 .72)"/>
+  <use href="#city" transform="translate(1255 96) scale(1.1 1.18)"/>
+  <g fill="#102d53">
+    <path d="M146 94V34l25-7v67Zm33 0V51h14v43Zm976 0V39h9v-4h12v4h9v55Zm38 0V23l25 7v64Zm32 0V55h22v39Z"/>
+    <path d="M150 92V37l17-5v60Zm1009 0V43h22v49Zm38 0V30l17 5v57Zm32 0V59h14v33Z" fill="url(#glass)"/>
+    <path d="M153 47h3m4-7h3m-7 28h3m1002-7h3m4 0h3m-3 7h3m32-19h3m0 15h3m20 7h3" stroke="#ebba89" stroke-width="2"/>
+  </g>
+  <!-- Domes on the Makassar waterfront. -->
+  <g transform="translate(251 94)">
+    <use href="#tower" x="-46"/><use href="#tower" x="46"/>
+    <use href="#dome" transform="translate(0 -37) scale(1.95 1.8)"/>
+    <use href="#dome" x="-25" y="-29"/><use href="#dome" x="25" y="-29"/>
+    <path d="M-36-29h72V0h-72Zm15-8h42v12h-42Z" fill="#11335c"/>
+    <g transform="translate(0 -18) scale(.72)">
+      <use href="#dome" x="-52"/><use href="#dome" x="-26"/><use href="#dome"/><use href="#dome" x="26"/><use href="#dome" x="52"/>
+    </g>
+    <path d="M-49 0v-18h98V0Z" fill="#0d284e"/>
+    <path d="M-44-11h88" stroke="#dbab89" stroke-width="3" stroke-dasharray="3 6"/>
+  </g>
+  <g stroke="#5278a1" stroke-linecap="round" stroke-width="1.4">
+    <path d="M446 43q5 0 8 5 2-6 8-7m10-13q4 0 7 4 2-5 7-6m-10 25q3-1 6 3 1-4 5-6m350 1q5-1 9 5 2-6 8-8m6-12q4 0 7 4 2-6 7-6"/>
+  </g>
+  <!-- Pinisi under sail. -->
+  <g transform="translate(712 99)">
+    <g stroke="#6a92be" stroke-linejoin="round">
+      <path d="M-59-9 6-91 34-67 60-12M5-8l1-84m28 82v-61M-82-14-48-6"/>
+      <path d="M6-90h13l-5 3 5 3H6Z" fill="#ff5a6d" stroke="none"/>
+      <path d="M-55-13 2-82q-18 33-18 62Z" fill="#30649c"/>
+      <path d="M-9-23 3-69 2-14l-11-2Z" fill="#1d4676"/>
+      <path d="M10-81 31-62 29-43 9-53ZM9-49l20 10-2 21-18 3Z" fill="#214c7d"/>
+      <path d="M38-61 58-43 55-31 38-37Zm0 28 17 6-3 11-14-2Z" fill="#2c5886"/>
+    </g>
+    <path fill="#0a2040" d="M-70-13q62 9 134-1L52-1h-99Z"/>
+    <path stroke="#5880a9" d="M-70-13q62 9 134-1"/>
+    <path stroke="#fcc08a" stroke-dasharray="2 6" stroke-width="2" d="M-37-5h82"/>
+  </g>
+  <!-- Bridge and palms. -->
+  <g stroke="#386799" stroke-width="1.6">
+    <path d="M846 92h244m-169 0 4-48 4 48m79 0 4-48 4 48M851 92l74-46 42 46 45-46 70 46m-205 0 48-46 23 46m40 0 24-46 45 46m-157 0 25-46m87 0 23 46"/>
+    <path d="M883 93v6m42-6v6m42-6v6m45-6v6m42-6v6" stroke-width="4"/>
+  </g>
+  <path d="M0 85q43-6 80-1l39 5 57-7 66 8 75-2 52-10 69 9 45-4 73 12 56 5H0Zm1045 15 51-13 55 1 52-5 63 3 42-7 59 5 73-4v20Z" fill="#0a2143"/>
+  <use href="#palm" transform="translate(25 92) scale(1.25)"/><use href="#palm" transform="translate(49 94) scale(.73)"/>
+  <use href="#palm" x="358" y="90"/><use href="#palm" transform="translate(400 92) scale(.6)"/>
+  <use href="#palm" transform="translate(1102 92) scale(.85)"/><use href="#palm" x="1133" y="91"/>
+  <use href="#palm" transform="translate(1320 91) scale(1.4)"/><use href="#palm" x="1357" y="89"/><use href="#palm" transform="translate(1423 96) scale(1.1)"/>
+  <path stroke="#f9bd8c" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1 12 2 5 1 22 3 15" d="M0 93h475m601 0h364"/>
+  <path stroke="#48729c" d="M0 100h1440" opacity=".65"/>
+  <path stroke="#38628d" stroke-linecap="round" opacity=".74" d="M0 106h64m18 0h69m38 0h124m31 0h52m14 0h67m183-1h119m-88 7h61m-29 7h38m61-12h65m32 0h109m84 1h144m38 0h60m18 0h120m-1344 8h118m460-3h50m496 3h71m23-1h48"/>
+</svg>

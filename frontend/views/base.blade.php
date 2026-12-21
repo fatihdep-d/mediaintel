@@ -6,6 +6,7 @@
 <link rel="icon" href="/assets/mi.svg?v=2">
 <link rel="preload" href="/assets/source.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/app.css"><script src="/assets/app.js" defer></script>
+<script src="/assets/footer.js" defer></script>
 <script src="/assets/carousel.js" defer></script>
 </head>
 <body id="atas">
@@ -38,12 +39,6 @@
  <div class="line"><div class="wrap chips"><b>Topik</b>@foreach(['Makassar','BMKG','Sulawesi','Toraja','Wisata','Sepak Bola','Pendidikan'] as $topic)<a href="/?q={{urlencode($topic)}}">#{{str_replace(' ','',$topic)}}</a> @endforeach</div></div>
 </header>
 <main class="wrap main">@yield('content')</main>
-<footer><div class="wrap">
-<div class="footer-grid">
- <div class="footer-brand">@include('logo')<p>Portal berita Makassar dan Sulawesi Selatan.</p></div>
- @include('footer-links')
-</div>
-<div class="footer-end"><span>© {{now()->year}} MediaIntelektual</span><span>Demo · Berita dan statistik awal merupakan data contoh.</span><a href="#atas">Kembali ke atas <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></a></div>
-</div></footer>
+@include('footer-links')
 @endif
 </body></html>

@@ -125,6 +125,15 @@
       (x, i) =>
         `<a class="${kanal === i + 1 ? "active" : ""}" href="/?kanal=${i + 1}">${esc(x)}</a>`,
     );
+  // Replace only known slots. User-provided text is escaped in logo and nav.
+  function footerMarkup() {
+    const slots = {
+      "@include('logo')": logo,
+      "@include('footer-channels')": nav(),
+      "{{now()->year}}": new Date(now).getFullYear(),
+    };
+    return seed.footerLinks.replace(/@include\('(?:logo|footer-channels)'\)|\{\{now\(\)->year\}\}/g, key => slots[key]);
+  }
   function portal(body) {
     return `<header><div class="wrap mast">${logo}<div class="tools"><span class="today">${date(now, { weekday: "long", day: "2-digit", month: "long", year: "numeric" }).replace(" WITA", "")}</span><a class="btn red" href="/lapor">${icon("megaphone")} <span>Lapor<span class="wide"> Kejadian</span></span></a><button class="square" data-theme aria-label="Ganti tema">${icon("moon")}</button></div></div>
 <nav><div class="wrap nav"><button data-toggle="kanal" aria-label="Semua kanal">${icon("menu")}</button>
@@ -134,13 +143,7 @@
 <form id="cari" class="wrap search" action="/" ${q.has("q") ? "" : "hidden"}>${icon("search")}<input type="search" name="q" value="${esc(search)}" placeholder="Cari berita, topik, atau lokasi…" maxlength="90"><button class="btn">Cari</button></form>
 <div class="line"><div class="wrap ticker"><strong>Headline<span class="wide"> Hari Ini</span></strong><div class="strip">${map(published.slice(0, 4), (s) => `<a href="${link(s)}"><b>${ch(s)}</b>${esc(s.title)}</a>`)}</div></div></div>
 <div class="line"><div class="wrap chips"><b>Topik</b>${map(["Makassar", "BMKG", "Sulawesi", "Toraja", "Wisata", "Sepak Bola", "Pendidikan"], (t) => `<a href="/?q=${encodeURIComponent(t)}">#${t.replaceAll(" ", "")}</a>`)}</div></div></header>
-<main class="wrap main">${body}</main><footer><div class="wrap">
-<div class="footer-grid">
- <div class="footer-brand">${logo}<p>Portal berita Makassar dan Sulawesi Selatan.</p></div>
- ${seed.footerLinks}
-</div>
-<div class="footer-end"><span>© ${new Date(now).getFullYear()} MediaIntelektual</span><span>Demo · Berita dan statistik awal merupakan data contoh.</span><a href="#atas">Kembali ke atas <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></a></div>
-</div></footer>`;
+<main class="wrap main">${body}</main>${footerMarkup()}`;
   }
   function popular(story) {
     const list = published

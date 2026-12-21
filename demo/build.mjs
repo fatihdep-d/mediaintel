@@ -24,7 +24,7 @@ function literal(pattern) {
   if (!value) throw Error("Check DatabaseSeeder layout");
   return JSON.parse(value.replaceAll("'", '"'));
 }
-// Shared static footer links, without Blade expressions.
+// The demo renderer fills the logo, channel and year slots at runtime.
 const footerLinks = read("frontend/views/footer-links.blade.php", "utf8");
 const channels = literal(/\$channels=(\[.*?\]);/);
 const articles = literal(/\$data=(\[[\s\S]*?\]);/);
