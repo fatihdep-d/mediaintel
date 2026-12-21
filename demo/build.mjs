@@ -13,11 +13,17 @@ for (const dir of ["assets", "licenses"])
 for (const file of [
   "edition.css",
   "index.html",
-  "demo.js",
+  "enhancements.css",
   "_headers",
   "_redirects",
 ])
   cpSync("demo/" + file, "dist/" + file);
+write(
+  "dist/demo.js",
+  ["reader.js", "newsroom.js", "demo.js"]
+    .map((name) => read("demo/" + name, "utf8"))
+    .join("\n;\n"),
+);
 const icons = Object.fromEntries(
   readdirSync("frontend/icons")
     .filter((f) => f.endsWith(".svg"))
@@ -37,10 +43,22 @@ const channels = literal(/\$channels=(\[.*?\]);/);
 const articles = literal(/\$data=(\[[\s\S]*?\]);/);
 const views = literal(/'views'=>(\[.*?\])/);
 if (articles.length !== views.length) throw Error("Missing views");
+const photos = JSON.parse(read("demo/photos.json", "utf8"));
+for (const id of Object.keys(photos))
+  if (!readdirSync("frontend/assets").includes(id + ".jpg"))
+    throw Error("Foto tidak tersedia " + id);
 write(
   "dist/seed.js",
   "const seed=" +
-    JSON.stringify({ extra, channels, articles, views, icons, footerLinks }),
+    JSON.stringify({
+      photos,
+      extra,
+      channels,
+      articles,
+      views,
+      icons,
+      footerLinks,
+    }),
 );
 
 cpSync("demo/index.html", "dist/404.html");
@@ -54,6 +72,7 @@ for (const route of [
   "ruang/tulis",
   "ruang/ringkasan",
   "ruang/berita",
+  "ruang/kalender",
   "ruang/laporan",
   "ruang/tinjauan",
   "ruang/komentar",
@@ -64,3 +83,57 @@ for (const route of [
   mkdirSync("dist/" + route, { recursive: true });
   cpSync("demo/index.html", "dist/" + route + "/index.html");
 }
+
+// Give social crawlers a static title and picture only for bundled public samples.
+const base = new URL(
+  process.env.URL || "https://mediaintelektual-demo.netlify.app",
+).origin;
+const html = read("demo/index.html", "utf8");
+const escape = (v) =>
+  v
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+function metadata(path, title, desc, photo, type) {
+  const values = {
+    "og:type": type,
+    "og:locale": "id_ID",
+    "og:site_name": "MediaIntelektual · Demo",
+    "og:title": title,
+    "og:description": desc,
+    "og:image": base + "/assets/" + photo + ".jpg",
+    "og:url": base + path,
+  };
+  return html.replace(
+    /<title>.*?<\/title>/,
+    () => `<title>${escape(title)} · MediaIntelektual</title>
+    <meta name="description" content="${escape(desc)}">
+    <meta name="twitter:card" content="summary_large_image">
+    ${Object.entries(values)
+      .map(
+        ([key, value]) => `<meta property="${key}" content="${escape(value)}">`,
+      )
+      .join("\n    ")}`,
+  );
+}
+write(
+  "dist/index.html",
+  metadata(
+    "/",
+    "MediaIntelektual · Demo",
+    "Simulasi portal berita Makassar dan Sulawesi Selatan.",
+    "island",
+    "website",
+  ),
+);
+function preview([, image, title, first], id) {
+  const path = `/berita/${id}/`;
+  mkdirSync("dist" + path, { recursive: true });
+  write(
+    "dist" + path + "index.html",
+    metadata(path, title, "Berita contoh · " + first, image, "article"),
+  );
+}
+articles.slice(0, 11).forEach((a, i) => preview(a, i + 1));
+extra.forEach((a, i) => preview(a, i + 101));

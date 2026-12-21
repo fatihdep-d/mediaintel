@@ -11,7 +11,7 @@ one('[data-theme]')?.addEventListener('click',()=>{
  write('mode',mode);theme(mode)
 })
 // Use scroll-content coordinates so the highlight tracks the same link on narrow screens.
-const channels = one('header .links')
+const channels = one('header .links, .dock .links')
 if (channels) {
  const highlight = link => {
   if (!link) {
@@ -63,13 +63,23 @@ all('[data-save]').forEach(b=>b.onclick=()=>{
  if(new URLSearchParams(location.search).has('simpan'))location.replace(one('[data-saved]').href)
 })
 refresh();window.addEventListener('pageshow',refresh)
-let size=20
+let size=Math.max(16,Math.min(30,Number(read('textSize'))||20))
+if(one('#reading')){
+ one('.copy').style.fontSize=size+'px'
+ one('#reading output').textContent=size+'px'
+ if(read('serif')==='yes'){one('.copy').classList.add('serif');one('[data-font]').textContent='Sans'}
+}
 all('[data-size]').forEach(b=>b.onclick=()=>{
  size=Math.max(16,Math.min(30,size+2*Number(b.dataset.size)))
  one('.copy').style.fontSize=size+'px'
+ write('textSize',size)
 })
 const font=one('[data-font]'),focusBtn=one('[data-focus]'),share=one('[data-share]')
-if(font)font.onclick=()=>font.textContent=one('.copy').classList.toggle('serif')?'Sans':'Serif'
+if(font)font.onclick=()=>{
+ const on=one('.copy').classList.toggle('serif')
+ font.textContent=on?'Sans':'Serif'
+ write('serif',on?'yes':'no')
+}
 if(focusBtn)focusBtn.onclick=()=>{focusBtn.querySelector('span').textContent=document.body.classList.toggle('focus')?'Keluar fokus':'Fokus';window.scrollTo(0,0)}
 if(share)share.onclick=async()=>{
  try{await navigator.clipboard.writeText(location.href);share.textContent='Tautan disalin'}catch{prompt('Salin tautan berita',location.href)}

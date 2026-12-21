@@ -9,7 +9,7 @@
   ],
   [
     5,
-    "city",
+    "books",
     "Sudut Kota yang Berubah Menjadi Ruang Baca Terbuka",
     "Setiap akhir pekan, halaman pertokoan di pusat kota menjadi tempat bertukar buku.",
     "Relawan membawa rak lipat dan tikar dari rumah. Pengunjung dapat meminjam buku, membacanya di tempat atau menitipkan buku untuk pembaca berikutnya.",
@@ -33,7 +33,7 @@
   ],
   [
     5,
-    "rain",
+    "street",
     "Warga Makassar Petakan Jalur Pejalan Kaki Saat Musim Hujan",
     "Catatan pejalan kaki menjadi bahan penyusunan peta jalur yang nyaman dilalui.",
     "Relawan mendata titik penyeberangan, atap pelindung, dan permukaan trotoar. Catatan tersebut diperiksa kembali bersama pengguna kursi roda.",
@@ -41,7 +41,7 @@
   ],
   [
     1,
-    "office",
+    "team",
     "Ruang Kerja Bersama untuk Perajin Muda di Makassar",
     "Sebuah kelompok perajin membuka ruang kerja yang bisa dipakai secara bergantian.",
     "Meja panjang di tengah ruangan dipakai untuk merancang kemasan. Di sudut lain, perajin menata lampu sederhana untuk memotret produk.",
@@ -49,7 +49,7 @@
   ],
   [
     3,
-    "coffee",
+    "beans",
     "Koperasi Kopi Toraja Mulai Mencatat Asal Biji per Kebun",
     "Informasi panen dan nama kebun mulai menyertai setiap pengiriman kopi.",
     "Pencatatan dilakukan sejak buah dipetik. Petani menyimpan informasi varietas, ketinggian lahan dan waktu pengeringan.",
@@ -57,7 +57,7 @@
   ],
   [
     6,
-    "field",
+    "soccer",
     "Sekolah Sepak Bola Buka Sesi Latihan untuk Putri",
     "Lapangan kampung kini memiliki jadwal latihan khusus bagi pemain putri pemula.",
     "Pelatih memulai sesi dengan permainan berkelompok dan latihan operan. Setiap peserta mencoba beberapa posisi di lapangan.",
@@ -65,7 +65,7 @@
   ],
   [
     7,
-    "library",
+    "record",
     "Mahasiswa Susun Arsip Lisan Sejarah Sulawesi Selatan",
     "Perpustakaan kampus menampung rekaman cerita dari berbagai generasi.",
     "Mahasiswa belajar mewawancarai narasumber dan menulis transkrip. Setiap rekaman diperiksa bersama pemilik cerita sebelum dimasukkan ke arsip.",
@@ -73,7 +73,7 @@
   ],
   [
     3,
-    "rice",
+    "market",
     "Pasar Akhir Pekan Mempertemukan Petani dan Pembeli",
     "Petani membawa hasil kebun dalam jumlah kecil untuk dijual langsung kepada warga.",
     "Beberapa pembeli memesan terlebih dahulu melalui kelompok warga. Dengan begitu, petani bisa memperkirakan berapa banyak sayur yang perlu dipanen.",
@@ -81,7 +81,7 @@
   ],
   [
     6,
-    "ball",
+    "training",
     "Komunitas Futsal Gelar Pertandingan Antarkelurahan",
     "Kompetisi warga ini memberi kesempatan bermain kepada tim yang baru terbentuk.",
     "Panitia membagi pertandingan ke dalam beberapa sesi pendek agar setiap regu mendapat waktu bermain yang seimbang.",
@@ -89,7 +89,7 @@
   ],
   [
     7,
-    "sea",
+    "wave",
     "Kelas Pesisir Ajak Pelajar Mengenali Ekosistem Pantai",
     "Para siswa mencatat perubahan garis air dan jenis tumbuhan yang hidup di tepi pantai.",
     "Kegiatan dimulai dengan mengamati lingkungan dari jalur pejalan kaki. Setiap kelompok kemudian membuat sketsa berdasarkan hasil pengamatan.",

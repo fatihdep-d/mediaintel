@@ -87,9 +87,52 @@
     });
     db.edition = 2;
   }
+  // Update only original, untouched examples. Preserve local authors' edits.
+  if (db.edition < 3) {
+    seed.extra.forEach(([channel, image, title, ...body], i) => {
+      const s = find(db.stories, 101 + i);
+      if (
+        s?.title === title &&
+        s.updated === s.time &&
+        s.channel === channel &&
+        s.image ===
+          "/assets/" +
+            [
+              "coast",
+              "city",
+              "money",
+              "port",
+              "rain",
+              "office",
+              "coffee",
+              "field",
+              "library",
+              "rice",
+              "ball",
+              "sea",
+            ][i] +
+            ".jpg" &&
+        !s.local &&
+        !s.credit &&
+        !s.caption &&
+        s.body === body.join("\n\n") &&
+        s.image.startsWith("/assets/")
+      )
+        s.image = "/assets/" + image + ".jpg";
+    });
+    db.edition = 3;
+  }
   const save = () => localStorage.setItem(key, JSON.stringify(db));
   for (const s of db.stories)
     if (s.status === "Terjadwal" && s.time <= now) s.status = "Terbit";
+  const sampleOne = find(db.stories, 1);
+  if (
+    sampleOne &&
+    !sampleOne.local &&
+    !sampleOne.gallery &&
+    sampleOne.title === seed.articles[0][2]
+  )
+    sampleOne.gallery = ["wave", "sea"];
   save();
   const user = db.users.find(
       (u) => u.active && u.id === Number(sessionStorage.miRole),
@@ -124,8 +167,9 @@
   };
   const ch = (s) => esc(db.channels[s.channel - 1]),
     author = (s) => esc(find(db.users, s.author)?.name),
-    link = (s) => `/berita/?id=${s.id}`,
-    img = (s) => `<img src="${esc(s.image)}" alt="">`;
+    link = (s) =>
+      reader.shareable(s) ? `/berita/${s.id}/` : `/berita/?id=${s.id}`,
+    img = (s) => reader.picture(s);
   const logo = `<a class="logo" href="/"><svg class="brandMark" viewBox="0 0 64 60" aria-hidden="true"><use href="/assets/mi.svg?v=2#mark"/></svg><span>Media<em>Intelektual</em><small>${esc(db.tag)}</small></span></a>`;
 
   const msg = sessionStorage.miNotice
@@ -134,7 +178,10 @@
   delete sessionStorage.miNotice;
   const file = `<label>Foto pendukung (opsional)<span class="uploadBox">${icon("camera")} Pilih foto <span id="fileName">Belum ada foto</span><input type="file" name="foto" accept="image/jpeg,image/png,image/webp"></span><small>JPG, PNG atau WebP · Maksimal 3 MB dan 6000 × 6000 piksel.</small></label><img class="cover" hidden id="preview" alt="Pratinjau">`;
   const search = q.get("q") || "",
-    kanal = Number(q.get("kanal"));
+    kanal = Number(q.get("kanal")),
+    activeChannel = p.startsWith("/berita")
+      ? find(published, p.split("/")[2] || q.get("id"))?.channel
+      : kanal;
   const options = (a, v) =>
     map(a, (x) => `<option ${x === v ? "selected" : ""}>${esc(x)}</option>`);
   const channels = (v) =>
@@ -145,9 +192,15 @@
     );
   const nav = (limit) =>
     map(
-      db.channels.slice(0, limit),
-      (x, i) =>
-        `<a class="${kanal === i + 1 ? "active" : ""}" href="/?kanal=${i + 1}">${esc(x)}</a>`,
+      db.channels
+        .slice(0, limit)
+        .map((_, i) =>
+          limit && i === limit - 1 && activeChannel > limit
+            ? activeChannel
+            : i + 1,
+        ),
+      (id) =>
+        `<a class="${activeChannel === id ? "active" : ""}" href="/?kanal=${id}">${esc(db.channels[id - 1])}</a>`,
     );
   // Replace only known slots. User-provided text is escaped in logo and nav.
   function footerMarkup() {
@@ -168,10 +221,20 @@
   const demoMenu = `<button type="button" class="demoKey" data-panel="demo" aria-haspopup="dialog"><i></i> Demo ${icon("chevron-right")}</button>`;
   const sheet = (id, title, body, cls = "") =>
     `<dialog id="${id}" class="sheet ${cls}" aria-labelledby="${id}-label"><div class="sheetHead"><h2 id="${id}-label">${title}</h2>${closeBtn}</div>${body}</dialog>`;
+  const reader = createReader({
+    $,
+    esc,
+    icon,
+    map,
+    published,
+    seed,
+    sheet,
+    toast,
+  });
   const demoDialog = sheet(
     "demo",
     "Ruang demo",
-    `<p>Berita dan statistik adalah contoh. Perubahan hanya tersimpan di browser ini.</p><div class="demoLinks">${user ? `<a href="/ruang">${icon("layout-dashboard")} Dashboard saya</a>` : ""}<a href="/admin">${icon("shield-check")} Masuk sebagai admin</a><a href="/redaksi">${icon("pen-line")} Masuk sebagai redaksi</a><a href="/">${icon("newspaper")} Buka portal</a><button id="reset">${icon("refresh-cw")} Reset demo</button></div>`,
+    `<p>Berita dan statistik adalah contoh. Perubahan hanya tersimpan di browser ini.</p><details class="guide"><summary>Panduan singkat demo</summary><ol><li>Baca atau simpan berita. Gunakan nama dan foto contoh saat mencoba laporan.</li><li>Masuk sebagai admin untuk menugaskan laporan ke redaksi.</li><li>Beralih ke redaksi di tab yang sama, tulis berita lalu ajukan ke admin.</li><li>Kembali sebagai admin untuk meninjau, menjadwalkan, atau menerbitkan. Lihat hasilnya di portal pada browser ini.</li></ol><small>Statistik dan ruang iklan disimulasikan. Reset juga menghapus cadangan dan riwayat baca di browser ini.</small></details><div class="demoLinks">${user ? `<a href="/ruang">${icon("layout-dashboard")} Dashboard saya</a>` : ""}<a href="/admin">${icon("shield-check")} Masuk sebagai admin</a><a href="/redaksi">${icon("pen-line")} Masuk sebagai redaksi</a><a href="/">${icon("newspaper")} Buka portal</a><button id="reset">${icon("refresh-cw")} Reset demo</button></div>`,
   );
   const topics = [
     "Makassar",
@@ -189,7 +252,9 @@
         `<a href="/?q=${encodeURIComponent(t)}">#${esc(t.replaceAll(" ", ""))}</a>`,
     );
   const homePage =
-    p === "/" && !kanal && !["simpan", "q", "indeks"].some((k) => q.has(k));
+    p === "/" &&
+    !kanal &&
+    !["simpan", "q", "indeks", "riwayat"].some((k) => q.has(k));
   function searchForm() {
     return `<form class="search" action="/">${icon("search")}<input name="q" type="search" aria-label="Kata kunci" value="${esc(search)}" placeholder="Cari berita, topik, atau lokasi…" maxlength="90" required><button class="btn">Cari</button></form>`;
   }
@@ -200,11 +265,11 @@
       month: "long",
       year: "numeric",
     }).replace(" WITA", "");
-    return `<header class="wrap mast">${logo}<div class="tools"><span class="today">${today}</span>${demoMenu}<a class="btn red" aria-label="Lapor kejadian" href="/lapor">${icon("megaphone")}<span>Lapor kejadian</span></a><button class="square" data-theme aria-label="Ganti tema">${icon("moon")}</button></div></header>
+    return `<a class="skip" href="#main">Lewati navigasi</a><header class="wrap mast">${logo}<div class="tools"><span class="today">${today}</span>${demoMenu}<a class="btn red" aria-label="Lapor kejadian" href="/lapor">${icon("megaphone")}<span>Lapor kejadian</span></a><button class="square" data-theme aria-label="Ganti tema">${icon("moon")}</button></div></header>
 <nav class="dock" aria-label="Navigasi utama"><div class="wrap nav">${toolsBtn("sections", "Semua kanal", "menu")}<div class="links"><a class="${homePage ? "active" : ""}" href="/">Terkini</a>${nav(6)}<a class="${q.has("indeks") && !kanal ? "active" : ""}" href="/?indeks=1">Indeks</a></div>${toolsBtn("findNews", "Cari berita", "search")}<a href="/?simpan=" data-saved aria-label="Berita tersimpan">${icon("bookmark")}</a></div></nav>
-${sheet("sections", "Jelajahi kanal", `${logo}<div class="directory"><a href="/">Beranda</a>${nav()}<a href="/?indeks=1">Indeks berita</a><a href="/?simpan=" data-saved>Tersimpan</a></div><a class="btn red" href="/lapor">${icon("megaphone")} Lapor kejadian</a>`, "fromLeft")}
+${sheet("sections", "Jelajahi kanal", `${logo}<div class="directory"><a href="/">Beranda</a>${nav()}<a href="/?indeks=1">Indeks berita</a><a href="/?simpan=" data-saved>Tersimpan</a><a href="/?riwayat=1">Riwayat baca</a></div><a class="btn red" href="/lapor">${icon("megaphone")} Lapor kejadian</a>`, "fromLeft")}
 ${sheet("findNews", "Cari berita", searchForm() + `<b>Topik populer</b><div class="chips">${topicLinks(topics)}</div>`, "finder")}
-<main class="wrap main">${body}</main>${footerMarkup()}`;
+<main id="main" class="wrap main">${body}</main>${footerMarkup()}`;
   }
   const promo = () =>
     `<aside class="citizen"><div><b>${icon("megaphone")} Suara warga</b><h3>Ada cerita di sekitar Anda?</h3><p>Bagikan informasi dari lingkungan Anda untuk ditinjau tim redaksi.</p></div><a class="btn" href="/lapor">Kirim laporan ${icon("arrow-right")}</a></aside>`;
@@ -216,7 +281,7 @@ ${sheet("findNews", "Cari berita", searchForm() + `<b>Topik populer</b><div clas
           (b.channel === story?.channel) - (a.channel === story?.channel) ||
           b.views - a.views,
       );
-    return `<div class="rail">${list.length ? `<aside class="popular"><h2>${story ? "Berita terkait" : "Terpopuler"}</h2>${map(list.slice(0, 5), (s, i) => `<a href="${link(s)}"><strong>0${i + 1}</strong><div><h3>${esc(s.title)}</h3><small>${ch(s)}</small></div></a>`)}</aside>` : ""}${promo()}</div>`;
+    return `<div class="rail">${list.length ? `<aside class="popular"><h2>${story ? "Berita terkait" : "Terpopuler"}</h2>${map(list.slice(0, 5), (s, i) => `<a href="${link(s)}"><strong>0${i + 1}</strong><div><h3>${esc(s.title)}</h3><small>${ch(s)}</small></div></a>`)}</aside>` : ""}${story || homePage || kanal || q.has("indeks") ? reader.slot("sidebar") : ""}${promo()}</div>`;
   }
   const saveBtn = (s, label = "") =>
     `<button class="save" data-save="${s.id}" aria-label="Simpan berita">${icon("bookmark")}${label ? `<span>${label}</span>` : ""}</button>`;
@@ -242,7 +307,17 @@ ${sheet("findNews", "Cari berita", searchForm() + `<b>Topik populer</b><div clas
     );
   }
   function home() {
-    if (homePage) return frontPage();
+    if (homePage) {
+      document.title = "MediaIntelektual · Demo";
+      return frontPage();
+    }
+    if (q.has("riwayat")) {
+      const items = reader.recent();
+      document.title = "Riwayat baca | MediaIntelektual";
+      return portal(
+        `<section class="recent"><h1>Riwayat baca</h1><p>Hingga 25 berita terakhir yang dibuka di browser ini.</p>${items.length ? '<button id="clearRead" class="light">Hapus riwayat</button>' + map(items, row) : '<a href="/?indeks=1">Belum ada riwayat. Jelajahi berita →</a>'}</section>`,
+      );
+    }
     const saved = q.has("simpan"),
       searching = q.has("q");
     if (kanal && !db.channels[kanal - 1]) return missing();
@@ -275,7 +350,13 @@ ${sheet("findNews", "Cari berita", searchForm() + `<b>Topik populer</b><div clas
       params.set("page", n);
       return "/?" + esc(params);
     }
-    return portal(`<div class="columns results"><section><h1>${heading}</h1><div class="flex filters"><span>${list.length} berita</span>${saved ? "" : `<form class="tools" action="/"><input type="hidden" name="${searching ? "q" : "indeks"}" value="${esc(search)}"><select name="kanal" aria-label="Filter kanal"><option value="">Semua kanal</option>${channels(kanal)}</select><button class="btn">Terapkan</button></form>`}</div>
+    document.title =
+      (saved
+        ? "Berita tersimpan"
+        : searching
+          ? "Pencarian"
+          : db.channels[kanal - 1] || "Indeks berita") + " | MediaIntelektual";
+    return portal(`<div class="columns results"><section><h1>${heading}</h1>${saved ? `<a href="/?riwayat=1">${icon("clock-3")} Riwayat baca</a>` : ""}<div class="flex filters"><span>${list.length} berita</span>${saved ? "" : `<form class="tools" action="/"><input type="hidden" name="${searching ? "q" : "indeks"}" value="${esc(search)}"><select name="kanal" aria-label="Filter kanal"><option value="">Semua kanal</option>${channels(kanal)}</select><button class="btn">Terapkan</button></form>`}</div>
 ${map(list.slice(start, start + 10), row) || emptyState(saved)}
 <div class="flex pages">${start ? `<a href="${page(start / 10)}">← Sebelumnya</a>` : ""}${start + 10 < list.length ? `<a class="btn" href="${page(start / 10 + 2)}">Selanjutnya ${icon("arrow-right")}</a>` : ""}</div></section>${popular()}</div>`);
   }
@@ -305,11 +386,11 @@ ${map(list.slice(start, start + 10), row) || emptyState(saved)}
         items: take(2, (s) => s.channel === id),
       }))
       .filter((group) => group.items.length);
-    return portal(`<div class="columns hero ${spot.length ? "" : "solo"}"><section class="slides" aria-roledescription="karusel" aria-label="Berita utama">${map(lead, (s, i) => `<a class="slide" href="${link(s)}" ${i ? "hidden" : ""}>${img(s)}<div class="heroText"><span class="badge">${ch(s)}</span><h1>${esc(s.title)}</h1><span class="meta">${icon("clock-3")} ${ago(s.time)} <i>·</i> ${author(s)}</span></div></a>`)}
+    return portal(`<div class="columns hero ${spot.length ? "" : "solo"}"><section class="slides" aria-roledescription="karusel" aria-label="Berita utama">${map(lead, (s, i) => `<a class="slide" href="${link(s)}" ${i ? "hidden" : ""}>${reader.picture(s, !i)}<div class="heroText"><span class="badge">${ch(s)}</span><h1>${s.headline ? esc(s.headline) : excerpt(s.title, 86)}</h1><span class="meta">${icon("clock-3")} ${ago(s.time)} <i>·</i> ${author(s)}</span></div></a>`)}
 <div class="dots">${map(lead, (_, i) => `<button data-slide="${i}" aria-label="Berita utama ${i + 1}" class="${i ? "" : "on"}"></button>`)}</div>
 ${lead.length > 1 ? `<div class="slideControls"><output aria-live="off">01 / 0${lead.length}</output><button data-prev aria-label="Berita sebelumnya">${icon("chevron-right")}</button><button data-pause aria-label="Jeda pergeseran">Ⅱ</button><button data-next aria-label="Berita selanjutnya">${icon("chevron-right")}</button></div><div class="slideClock"></div>` : ""}</section>
 ${spot.length ? `<aside class="picks"><h2>Sorotan Redaksi</h2>${map(spot, pick)}</aside>` : ""}</div>
-<div class="chips hotTopics"><b>${icon("trending-up")} Topik populer</b>${topicLinks(topics)}</div>
+<div class="topicLine"><div class="chips hotTopics"><b>${icon("trending-up")} Topik populer</b>${topicLinks(topics)}</div><button id="scrollTopics" hidden aria-label="Geser topik">${icon("chevron-right")}</button></div>${reader.slot("home-banner")}
 <div class="columns feed"><section><h2>Berita Terkini</h2>${map(latest.length ? latest : published.slice(0, 1), row)}<a class="more" href="/?indeks=1">Lihat semua berita ${icon("arrow-right")}</a></section>${popular()}</div>
 ${editors.length ? `<section class="block"><h2>Pilihan Editor</h2><div class="triptych">${map(editors, card)}</div></section>` : ""}
 ${local.length ? `<section class="localNews block"><b>${icon("map-pin")} Kabar daerah</b><h2>Makassar &amp; Sulawesi Selatan</h2><div class="triptych">${map(local, (s, i) => `<a href="${link(s)}"><small>0${i + 1} &nbsp; / &nbsp; ${ch(s)}</small><h3>${esc(s.title)}</h3>${icon("arrow-right")}</a>`)}</div></section>` : ""}
@@ -342,6 +423,7 @@ ${local.length ? `<section class="localNews block"><b>${icon("map-pin")} Kabar d
   }
   function article(s) {
     if (!s) return missing();
+    reader.remember(s.id);
     s.views++;
     save();
     document.title = s.title + " | MediaIntelektual";
@@ -350,7 +432,7 @@ ${local.length ? `<section class="localNews block"><b>${icon("map-pin")} Kabar d
     const related = published
       .filter((x) => x !== s)
       .sort((a, b) => (b.channel === s.channel) - (a.channel === s.channel));
-    const following = published[(published.indexOf(s) + 1) % published.length];
+    const following = related[0] || s;
     const readMore = related.find((x) => x !== following);
     const tags = topics.filter(
       (t) =>
@@ -358,32 +440,35 @@ ${local.length ? `<section class="localNews block"><b>${icon("map-pin")} Kabar d
         (s.title + " " + s.body).toLowerCase().includes(t.toLowerCase()),
     );
     const minutes = Math.max(1, Math.ceil(s.body.split(/\s+/).length / 200));
+    const canShare = reader.shareable(s);
     const share = `${s.title} ${location.origin}${link(s)}`;
     const writer = author(s);
     return portal(`<div class="readProgress"></div><div class="columns articleLayout"><article class="article">
-<div class="crumb"><a href="/">Beranda</a> ${icon("chevron-right")} <a href="/?kanal=${s.channel}">${ch(s)}</a></div>
+<div class="crumb"><a href="/">Beranda</a> ${icon("chevron-right")} <a href="/?kanal=${s.channel}">${ch(s)}</a></div>${canShare ? "" : `<p class="localNote">${icon("lock")} Edisi lokal · Hanya di browser ini. Tautan publik tidak tersedia.</p>`}
 <h1>${esc(s.title)}</h1><p class="intro">${esc(intro)}</p>
 <div class="byline"><button data-panel="writer"><span class="avatar">${esc(find(db.users, s.author)?.name?.slice(0, 1))}</span><span>${writer}<small>${date(s.time)}</small></span></button><small>${icon("clock-3")} ${minutes} menit baca</small></div>
-<div class="reader"><button data-panel="reading" aria-label="Pengaturan baca">Aa</button>${saveBtn(s, "Simpan")}<button data-panel="share">${icon("share-2")} Bagikan</button><a class="wa" aria-label="Bagikan melalui WhatsApp" href="https://wa.me/?text=${encodeURIComponent(share)}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2 22l1.4-5a10 10 0 1 1 3.7 3.7Zm2.4-2.4 3-1a8 8 0 1 0-2-2Z"/><path d="M8 7c-.7 0-1.3 1-1.3 2.1 0 3 4.8 8.1 8.3 7.7 1.4-.2 2.1-1.2 2-2.3l-2.8-1.4-1.1 1.2a8 8 0 0 1-3.6-3.4l1-1.2L9.3 7Z"/></svg></a></div>
-${sheet("writer", writer, `<p>${find(db.users, s.author)?.role === "admin" ? "Administrator" : "Penulis"} · MediaIntelektual</p><h3>Berita terbaru penulis</h3><div class="demoLinks">${map(published.filter((x) => x.author === s.author).slice(0, 4), (x) => `<a href="${link(x)}">${esc(x.title)}</a>`)}</div>`)}
+<div class="reader"><button data-panel="reading" aria-label="Pengaturan baca">Aa</button>${saveBtn(s, "Simpan")}${canShare ? `<button data-panel="share">${icon("share-2")} Bagikan</button><a class="wa" aria-label="Bagikan melalui WhatsApp" href="https://wa.me/?text=${encodeURIComponent(share)}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M2 22l1.4-5a10 10 0 1 1 3.7 3.7Zm2.4-2.4 3-1a8 8 0 1 0-2-2Z"/><path d="M8 7c-.7 0-1.3 1-1.3 2.1 0 3 4.8 8.1 8.3 7.7 1.4-.2 2.1-1.2 2-2.3l-2.8-1.4-1.1 1.2a8 8 0 0 1-3.6-3.4l1-1.2L9.3 7Z"/></svg></a>` : ""}</div>
+${sheet("writer", writer, `<p>${find(db.users, s.author)?.role === "admin" ? "Administrator" : "Penulis"} · MediaIntelektual</p><p>${published.filter((x) => x.author === s.author).length} berita terbit · Liputan ${[...new Set(published.filter((x) => x.author === s.author).map(ch))].slice(0, 3).join(", ")}</p><h3>Berita terbaru penulis</h3><div class="demoLinks">${map(published.filter((x) => x.author === s.author).slice(0, 4), (x) => `<a href="${link(x)}">${esc(x.title)}</a>`)}</div>`)}
 ${sheet("reading", "Pengaturan baca", `<div class="typeControls"><button data-size="-1" aria-label="Perkecil teks">A−</button><output>20 px</output><button data-size="1" aria-label="Perbesar teks">A+</button></div><div class="demoLinks"><button data-font>Serif</button><button data-focus>${icon("focus")} <span>Fokus</span></button></div>`)}
-${sheet("share", "Bagikan berita", `<p>${esc(s.title)}</p><div class="demoLinks"><a href="https://wa.me/?text=${encodeURIComponent(share)}" target="_blank" rel="noopener noreferrer">WhatsApp ${icon("arrow-right")}</a><button data-copy>${icon("link-2")} Salin tautan</button></div><small>Berita yang dibuat di browser ini hanya terlihat di perangkat ini.</small>`)}
-<figure><img class="cover" src="${esc(s.image)}" alt="${esc(s.caption || s.title)}"><figcaption>${esc(s.caption || "Foto ilustrasi")} · ${esc(s.credit || (s.image.startsWith("data:") ? "Unggahan redaksi" : "Unsplash"))}</figcaption></figure>
+${canShare ? sheet("share", "Bagikan berita", `<p>${esc(s.title)}</p><div class="demoLinks"><button hidden data-native="${esc(location.origin + link(s))}">${icon("share-2")} Bagikan lewat perangkat</button><a href="https://wa.me/?text=${encodeURIComponent(share)}" target="_blank" rel="noopener noreferrer">WhatsApp ${icon("arrow-right")}</a><button data-copy="${esc(location.origin + link(s))}">${icon("link-2")} Salin tautan</button></div><small>Bagikan versi contoh dari portal demo.</small>`) : ""}
+${reader.gallery(s)}
 <div class="copy">${map(paragraphs, (t, i) => `<p>${esc(t)}</p>${!i && readMore ? `<a class="inlineRead" href="${link(readMore)}"><b>Baca juga</b> ${esc(readMore.title)}</a>` : ""}`)}</div>
-<div class="chips tags"><a href="/?kanal=${s.channel}">#${ch(s)}</a>${topicLinks(tags)}</div>
+${reader.slot("article")}<div class="chips tags"><a href="/?kanal=${s.channel}">#${ch(s)}</a>${topicLinks(tags)}</div>
 ${following !== s ? `<a class="nextRead" href="${link(following)}">${img(following)}<div><b>Berita selanjutnya</b><h3>${esc(following.title)}</h3></div>${icon("arrow-right")}</a>` : ""}
-<div id="komentar"><h2>Komentar (${comments.length})</h2>${msg}${map(comments, (c) => `<p><strong>${esc(c.name)}</strong><br>${esc(c.body)}</p>`)}
+<div id="komentar"><h2>Komentar (${comments.length})</h2><small>Simulasi lokal · Gunakan nama dan komentar contoh.</small>${msg}${map(comments, (c) => `<p><strong>${esc(c.name)}</strong><br>${esc(c.body)}</p>`)}
 ${form("comment", input("Nama", "name") + area("Tanggapan", 3, 1000, 3) + button(icon("send") + " Kirim komentar"), "form", s.id)}</div></article>${popular(s)}</div>`);
   }
 
   function report() {
+    document.title = "Lapor kejadian | MediaIntelektual";
     return portal(
       `<section class="narrow"><a href="/">← Beranda</a><h1>Lapor kejadian</h1><p>Laporan akan masuk ke antrean pemeriksaan admin di browser ini. Gunakan data dan foto contoh saja.</p>${msg}${form("report", input("Nama pelapor", "name") + input("Judul laporan", "title", 150) + input("Lokasi kejadian", "location", 120) + area("Detail kejadian", 15, 4000, 6) + file + button(icon("send") + " Kirim laporan"))}</section>`,
     );
   }
   function login(role) {
+    document.title = "Masuk · " + role + " | MediaIntelektual";
     const team = db.users.filter((u) => u.role === role && u.active);
-    return `<div class="login"><div class="entryBar">${demoMenu}</div><section class="scene"><div><b>MediaIntelektual</b><h1>Ruang kerja redaksi</h1><p>Kelola berita, tinjau laporan warga, dan atur jadwal penerbitan.</p></div></section><div class="entry">${logo}<h1>Masuk sebagai ${role}</h1><p>Simulasi ruang kerja · Gunakan data contoh saja.</p>${team.length ? form("login", `<label>Akun demo<select name="id">${map(team, (u) => `<option value="${u.id}">${esc(u.name)}</option>`)}</select></label>${button("Masuk " + icon("arrow-right"))}`) : "<p>Belum ada akun aktif.</p>"}<p><a href="/">← Kembali ke portal</a></p></div></div>`;
+    return `<div class="login"><div class="entryBar">${deskTools.theme}${demoMenu}</div><section class="scene"><div><b>MediaIntelektual</b><h1>Ruang kerja redaksi</h1><p>Kelola berita, tinjau laporan warga, dan atur jadwal penerbitan.</p></div></section><div class="entry">${logo}<h1>Masuk sebagai ${role}</h1><p>Simulasi ruang kerja · Gunakan data contoh saja.</p>${team.length ? form("login", `<label>Akun demo<select name="id">${map(team, (u) => `<option value="${u.id}">${esc(u.name)}</option>`)}</select></label>${button("Masuk " + icon("arrow-right"))}`) : "<p>Belum ada akun aktif.</p>"}<p><a href="/">← Kembali ke portal</a></p></div></div>`;
   }
   const reports = db.reports.filter((r) => admin || r.assignee === user?.id);
   const own = db.stories
@@ -478,8 +563,30 @@ ${form("comment", input("Nama", "name") + area("Tanggapan", 3, 1000, 3) + button
 <div class="flex"><h2>${admin ? "Berita terbaru" : "Naskah saya"}</h2><a href="/ruang/berita">Lihat semua →</a></div>`;
   }
 
+  const deskTools = createDesk({
+    $,
+    esc,
+    map,
+    icon,
+    sheet,
+    ask,
+    toast,
+    own,
+    reports,
+    user,
+    admin,
+    db,
+    seed,
+    q,
+    date,
+    now,
+    badgeState,
+    reader,
+  });
   function section(page) {
     switch (page) {
+      case "kalender":
+        return deskTools.calendar();
       case "laporan":
         return (
           map(
@@ -513,7 +620,7 @@ ${
           ) || "<p>Belum ada komentar.</p>"
         );
       case "kanal":
-        return `<div class="panel"><h3>Kanal aktif</h3><div class="drawer">${map(db.channels, (name, i) => `<a href="/?kanal=${i + 1}">${esc(name)} · ${published.filter((s) => s.channel === i + 1).length} terbit</a>`)}</div>${form("channel", '<input name="name" required maxlength="28" placeholder="Nama kanal baru">' + button("Tambah kanal"), "actions")}</div>`;
+        return `<div class="panel"><h3>Kanal aktif</h3><div class="drawer">${map(db.channels, (name, i) => `<a href="/?kanal=${i + 1}">${esc(name)} · ${published.filter((s) => s.channel === i + 1).length} terbit</a>`)}</div>${form("channel", '<input aria-label="Nama kanal baru" name="name" required maxlength="28" placeholder="Nama kanal baru">' + button("Tambah kanal"), "actions")}</div>`;
       case "tim":
         return (
           map(
@@ -551,7 +658,7 @@ ${
           (page === "ringkasan"
             ? summary()
             : page === "berita"
-              ? `<form class="actions"><input name="q" placeholder="Cari judul berita" value="${esc(search)}"><select name="status"><option value="">Semua status</option>${options(statuses, filter)}</select>${button("Filter")}</form>`
+              ? `<form class="actions"><input aria-label="Cari judul berita" name="q" placeholder="Cari judul berita" value="${esc(search)}"><select aria-label="Filter status" name="status"><option value="">Semua status</option>${options(statuses, filter)}</select>${button("Filter")}</form>`
               : "") +
           (map(
             list,
@@ -566,22 +673,25 @@ ${
     const menu = [
       ["ringkasan", "layout-dashboard", "Dashboard"],
       ["berita", "newspaper", "Berita"],
+      ["kalender", "calendar-days", "Kalender editorial"],
       ["laporan", "megaphone", "Laporan warga"],
       ["tinjauan", "file-text", "Tinjauan"],
       ["komentar", "message-square", "Komentar"],
       ["kanal", "tags", "Kanal"],
       ["tim", "users", "Tim redaksi"],
       ["pengaturan", "settings", "Pengaturan"],
-    ].slice(0, admin ? 8 : 3);
+    ].slice(0, admin ? 9 : 4);
 
     const title = menu.find((m) => m[0] === page)?.[2];
+    document.title = (title || "Akses terbatas") + " · Ruang redaksi";
     const side = `<div class="side">${logo}<nav>${map(menu, ([k, i, t]) => `<a href="/ruang/${k}" ${page === k ? 'class="on" aria-current="page"' : ""}>${icon(i)} ${t}</a>`)}</nav><a href="/">${icon("arrow-left")} Buka portal</a>${form("logout", button(icon("log-out") + " Keluar", "", ""), "")}</div>`;
     return `<div class="workspace"><aside class="sideHost">${side}</aside>
 ${sheet("deskMenu", "Menu redaksi", side, "fromLeft")}
-<main class="board"><div class="boardTools">${toolsBtn("deskMenu", "Menu redaksi", "menu", "openSide")}<b>${admin ? "Administrator" : "Redaksi"}</b><span class="identity"><i class="avatar">${esc(user.name[0])}</i>${esc(user.name)}</span>${demoMenu}</div>
-<div class="flex pageTitle"><h1>${title || "Halaman tidak tersedia"}${page === "ringkasan" ? " " + user.role : ""}</h1><a class="btn" href="/ruang/tulis">${icon("pen-line")} Tulis berita</a></div>${msg}${title ? section(page) : ""}</main></div>`;
+<main class="board"><div class="boardTools">${toolsBtn("deskMenu", "Menu redaksi", "menu", "openSide")}<b>${admin ? "Administrator" : "Redaksi"}</b><span class="identity"><i class="avatar">${esc(user.name[0])}</i>${esc(user.name)}</span>${deskTools.notifications()}${deskTools.theme}${demoMenu}</div>
+<div class="flex pageTitle"><h1>${title || (!admin ? "Akses terbatas" : "Halaman tidak tersedia")}${page === "ringkasan" ? " " + user.role : ""}</h1><a class="btn" href="/ruang/tulis">${icon("pen-line")} Tulis berita</a></div>${msg}${title ? section(page) : `<p class="notice">${!admin ? "Halaman ini tidak tersedia untuk akun redaksi. Hubungi admin jika perlu akses." : "Halaman ini tidak tersedia."} <a href="/ruang">Kembali ke dashboard</a></p>`}</main></div>`;
   }
   function edit(id) {
+    document.title = "Editor berita | MediaIntelektual";
     const s = find(own, id),
       r = find(reports, q.get("laporan"));
     if (id && !s) return desk("missing");
@@ -600,29 +710,29 @@ ${sheet("deskMenu", "Menu redaksi", side, "fromLeft")}
             "Terbitkan",
             "Terbit",
             "btn",
-            "Terbitkan berita ini di portal sekarang?",
+            "Terbitkan di portal demo? Berita hanya tersedia di browser ini.",
           )
         : button("Ajukan ke admin", "Tinjauan"));
 
     const content =
       input("Judul berita", "title", 190, s?.title || r?.title) +
-      `<label>Kanal<select name="channel" required>${channels(s?.channel)}</select></label>
+      `<label>Judul singkat untuk beranda (opsional)<input name="headline" maxlength="76" value="${esc(s?.headline)}" placeholder="Gunakan judul berita"><small id="shortInfo"></small></label><label>Kanal<select name="channel" required>${channels(s?.channel)}</select></label>
 <label>Ringkasan (opsional)<textarea name="summary" rows="2" maxlength="320" placeholder="Jika kosong, gunakan paragraf pertama.">${esc(s?.summary)}</textarea></label>` +
       area("Isi berita", 30, 40000, 10, s?.body);
-    const photos = `${s ? `<button type="button" class="zoom" data-panel="fullPhoto">${img(s)} Perbesar foto ${icon("eye")}</button>` : ""}${editable ? file : ""}
+    const photos = `${s ? `<button type="button" class="zoom" data-panel="fullPhoto">${img(s)} Perbesar foto ${icon("eye")}</button>` : ""}${editable ? deskTools.media(s, r) + file : ""}
 <fieldset class="credits" ${editable ? "" : "disabled"}><label>Keterangan foto<input name="caption" maxlength="160" value="${esc(s?.caption)}" placeholder="Foto ilustrasi"></label><label>Kredit foto<input name="credit" maxlength="90" value="${esc(s?.credit)}" placeholder="Nama fotografer atau sumber"></label></fieldset>`;
     const timing =
       admin && editable
         ? `<label>Waktu terbit (WITA)<input type="datetime-local" name="when" value="${when}"><small>Isi hanya untuk menjadwalkan publikasi.</small></label>`
         : "";
-    return `<div class="paper"><section class="narrow"><div class="flex"><a href="/ruang/berita">← Daftar berita</a><a href="/ruang">Dashboard</a>${demoMenu}</div>
-<div class="flex"><h1>${s ? "Naskah" : "Tulis"} berita</h1>${s ? badgeState(s.status) : ""}</div>${msg}
+    return `<div class="paper"><section class="narrow"><div class="flex"><a href="/ruang/berita">← Daftar berita</a><a href="/ruang">Dashboard</a>${deskTools.theme}${demoMenu}</div>
+<div class="flex"><h1>${s ? "Naskah" : "Tulis"} berita</h1>${s ? badgeState(s.status) : ""}</div>${msg}${editable ? `<div class="saveInfo"><span id="draftStatus" role="status">Cadangan otomatis di browser ini</span><button type="button" id="discardBackup" hidden>Buang cadangan</button></div>` : ""}${deskTools.versions(s, editable)}
 ${r ? `<p class="notice">LP-${r.id} · ${esc(r.location)} — ${esc(r.body)} Verifikasi informasi sebelum menerbitkan.</p>` : ""}
 ${s?.note ? `<p>Catatan admin — ${esc(s.note)}</p>` : ""}
 ${s?.status === "Terbit" ? `<a href="${link(s)}">Lihat di portal ↗</a>` : ""}
 ${form("save", `<fieldset ${editable ? "" : "disabled"}>${content}</fieldset>${photos}${timing}<div class="actions composeActions"><button type="button" class="light" id="see">${icon("eye")} Pratinjau</button>${editable ? actions : ""}</div>`, "form", s?.id)}
 ${s ? sheet("fullPhoto", "Foto berita", img(s)) : ""}
-${sheet("proof", "Pratinjau berita", '<article class="article"></article>', "proof")}
+${sheet("proof", "Pratinjau berita", '<div class="proofButtons"><button data-format="article" aria-pressed="true">Artikel</button><button data-format="wide" aria-pressed="false">Beranda</button><button data-format="phone" aria-pressed="false">Ponsel</button></div><article class="article"></article><div class="previewLead" hidden></div>', "proof")}
 ${s && admin ? "<hr>" + form("status", (s.status === "Tinjauan" ? '<label>Catatan untuk penulis<textarea name="note" maxlength="600"></textarea></label>' + button("Kembalikan untuk revisi", "Revisi", "btn light") : "") + (s.status === "Arsip" ? button("Pulihkan ke draf", "Draf") + button("Hapus permanen", "Hapus", "btn red", "Hapus berita dan komentarnya secara permanen?") : button("Arsipkan berita", "Arsip", "btn red", "Arsipkan dan keluarkan dari portal?")), "form", s.id) : ""}</section></div>`;
   }
   function route() {
@@ -650,6 +760,8 @@ ${s && admin ? "<hr>" + form("status", (s.status === "Tinjauan" ? '<label>Catata
     demoDialog +
     askDialog +
     `<div role="status" id="toast"></div><button id="up" aria-label="Kembali ke atas" hidden>↑</button>`;
+  reader.setup();
+  deskTools.setup();
   function ask(message, ok) {
     const dialog = $("#ask");
     dialog.querySelector("p").textContent = message;
@@ -663,7 +775,16 @@ ${s && admin ? "<hr>" + form("status", (s.status === "Tinjauan" ? '<label>Catata
     ask(
       "Kembalikan semua data contoh? Perubahan di browser ini akan dihapus.",
       () => {
-        for (const k of [key, "mi.saved", "mi.mode"])
+        deskTools.finish();
+        for (const k of [
+          key,
+          "mi.saved",
+          "mi.mode",
+          "mi.serif",
+          "mi.textSize",
+          "mi.recent",
+          ...Object.keys(localStorage).filter((k) => k.startsWith("mi.draft.")),
+        ])
           localStorage.removeItem(k);
         delete sessionStorage.miRole;
         location.assign("/");
@@ -745,12 +866,12 @@ ${s && admin ? "<hr>" + form("status", (s.status === "Tinjauan" ? '<label>Catata
   if ($("[data-copy]"))
     $("[data-copy]").onclick = async () => {
       try {
-        await navigator.clipboard.writeText(location.href);
+        await navigator.clipboard.writeText($("[data-copy]").dataset.copy);
         $("#share").close();
         toast("Tautan disalin");
       } catch {
         const field = document.createElement("input");
-        field.value = location.href;
+        field.value = $("[data-copy]").dataset.copy;
         field.readOnly = true;
         $("#share").append(field);
         field.select();
@@ -763,6 +884,13 @@ ${s && admin ? "<hr>" + form("status", (s.status === "Tinjauan" ? '<label>Catata
       scrollY < 650 ||
       !$(".site-footer") ||
       $(".site-footer").getBoundingClientRect().top < innerHeight;
+    if (progress) {
+      const y = storyCopy.getBoundingClientRect();
+      $(".reader").classList.toggle(
+        "floating",
+        y.top < innerHeight * 0.65 && y.bottom > 95,
+      );
+    }
     if (progress)
       progress.style.transform = `scaleX(${Math.min(1, scrollY / Math.max(1, storyCopy.getBoundingClientRect().bottom + scrollY - innerHeight * 0.74))})`;
   }
@@ -784,17 +912,26 @@ ${s && admin ? "<hr>" + form("status", (s.status === "Tinjauan" ? '<label>Catata
   if ($("[name=tag]"))
     $("[name=tag]").oninput = (e) =>
       ($(".tagPreview small").textContent = e.target.value);
+  function proofMode(mode) {
+    $("#proof article").hidden = mode !== "article";
+    $(".previewLead").hidden = mode === "article";
+    $(".previewLead").classList.toggle("phone", mode === "phone");
+    allNodes("[data-format]").forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.format === mode)),
+    );
+    $("#proof").scrollTop = 0;
+  }
+  for (const b of allNodes("[data-format]"))
+    b.onclick = () => proofMode(b.dataset.format);
   if ($("#see"))
     $("#see").onclick = async () => {
       const form = $("[data-op=save]");
-      const field = (k) => form.elements.namedItem(k).value;
+      const field = (k) => form.elements.namedItem(k)?.value;
       const s = find(own, form.dataset.id);
       let image;
       try {
         image =
-          (await photo(form.elements.foto?.files[0])) ||
-          s?.image ||
-          "/assets/office.jpg";
+          (await photo(form.elements.foto?.files[0])) || deskTools.cover(form);
       } catch {
         toast("Gambar tidak dapat dibaca. Silakan pilih foto lain.");
         return;
@@ -803,8 +940,23 @@ ${s && admin ? "<hr>" + form("status", (s.status === "Tinjauan" ? '<label>Catata
         field("body"),
         field("summary"),
       );
+      const visual = { image, x: field("x") || s?.x, y: field("y") || s?.y };
+      const heading =
+        field("headline").trim() || field("title") || "Tanpa judul";
+      $(".previewLead").innerHTML =
+        `${reader.picture(visual, true)}<div><span class="badge">${esc(db.channels[field("channel") - 1])}</span><h1>${excerpt(heading, 86)}</h1><small>Baru saja · ${s ? author(s) : esc(user.name)}</small></div>`;
+      proofMode("article");
       $("#proof article").innerHTML =
-        `<b>${esc(db.channels[field("channel") - 1])}</b><h1>${esc(field("title") || "Tanpa judul")}</h1><p class="intro">${esc(intro)}</p><small>${s ? author(s) : esc(user.name)}</small><img class="cover" src="${esc(image)}" alt=""><small>${esc(field("caption") || "Foto ilustrasi")} · ${esc(field("credit") || (image.startsWith("data:") ? "Unggahan redaksi" : "Unsplash"))}</small><div class="copy">${map(paragraphs, (t) => `<p>${esc(t)}</p>`)}</div>`;
+        `<b>${esc(db.channels[field("channel") - 1])}</b><h1>${esc(field("title") || "Tanpa judul")}</h1><p class="intro">${esc(intro)}</p><small>${s ? author(s) : esc(user.name)}</small><img class="cover" style="${reader.position(visual)}" src="${esc(image)}" alt=""><small>${esc(field("caption") || "Foto ilustrasi")} · ${esc(field("credit") || (image.startsWith("data:") ? "Unggahan redaksi" : "Unsplash"))}</small><div class="copy">${map(paragraphs, (t) => `<p>${esc(t)}</p>`)}</div>`;
+      const gallery =
+        s && !form.elements.cover
+          ? s.gallery || []
+          : new FormData(form).getAll("gallery");
+      if (gallery.length)
+        $("#proof article").insertAdjacentHTML(
+          "beforeend",
+          `<div class="photoStrip">${map(gallery, (k) => `<img src="/assets/${esc(k)}.jpg" alt="${esc(seed.photos[k])}">`)}</div>`,
+        );
       $("#proof").showModal();
       $("#proof").scrollTop = 0;
     };
@@ -833,14 +985,18 @@ ${s && admin ? "<hr>" + form("status", (s.status === "Tinjauan" ? '<label>Catata
   if ($("[name=foto]"))
     $("[name=foto]").onchange = async (e) => {
       const preview = $("#preview");
+      deskTools.setImage("");
       preview.hidden = true;
       $("#fileName").textContent = "Belum ada foto";
       try {
-        const data = await photo(e.target.files[0]);
+        const fileChosen = e.target.files[0];
+        const data = await photo(fileChosen);
+        if (e.target.files[0] !== fileChosen) return;
         if (data) {
           $("#fileName").textContent = e.target.files[0].name;
           preview.src = data;
           preview.hidden = false;
+          deskTools.setImage(data);
         }
       } catch (err) {
         e.target.value = "";
@@ -947,7 +1103,11 @@ ${s && admin ? "<hr>" + form("status", (s.status === "Tinjauan" ? '<label>Catata
         case "save": {
           const s = id
             ? find(own, id)
-            : { id: next(db.stories), author: user.id, views: 0 };
+            : {
+                id: Math.max(113, db.nextStory || 0, next(db.stories)),
+                author: user.id,
+                views: 0,
+              };
           if (
             !s ||
             s.status === "Arsip" ||
@@ -959,14 +1119,25 @@ ${s && admin ? "<hr>" + form("status", (s.status === "Tinjauan" ? '<label>Catata
           const scheduled = Date.parse(d.when + "+08:00");
           if (action === "Terjadwal" && !(scheduled > time))
             throw Error("Pilih waktu mendatang dalam WITA.");
+          if (id) deskTools.snapshot(s);
+          else db.nextStory = s.id + 1;
           Object.assign(s, {
+            local: true,
+            editor: user.id,
+            headline: d.headline.trim(),
+            x: Number(d.x),
+            y: Number(d.y),
+            gallery: new FormData(f)
+              .getAll("gallery")
+              .filter((k) => Object.hasOwn(seed.photos, k))
+              .slice(0, 4),
             title: d.title,
             body: d.body,
             summary: d.summary.trim(),
             caption: d.caption.trim(),
             credit: d.credit.trim(),
             channel: Number(d.channel),
-            image: image || s.image || "/assets/office.jpg",
+            image: image || deskTools.cover(f),
             status: action || "Draf",
             time:
               action === "Terjadwal"
@@ -978,7 +1149,10 @@ ${s && admin ? "<hr>" + form("status", (s.status === "Tinjauan" ? '<label>Catata
             note: "",
           });
           if (!id) db.stories.push(s);
-          notice = "Berita disimpan dengan status " + s.status + ".";
+          notice =
+            "Berita disimpan dengan status " +
+            s.status +
+            ". Hanya di browser ini.";
           target = "/ruang/berita";
           break;
         }
@@ -986,17 +1160,22 @@ ${s && admin ? "<hr>" + form("status", (s.status === "Tinjauan" ? '<label>Catata
           if (action === "Hapus") {
             db.stories = db.stories.filter((s) => s.id !== id);
             db.comments = db.comments.filter((c) => c.story !== id);
-          } else
+          } else {
+            deskTools.snapshot(find(db.stories, id));
             Object.assign(find(db.stories, id), {
               status: action,
+              editor: user.id,
+              local: true,
               updated: time,
               time: null,
               note: d.note || "",
             });
+          }
           target = "/ruang/berita";
           break;
       }
       save();
+      if (op === "save" || op === "status") deskTools.finish();
       sessionStorage.miNotice = notice;
       if (op === "comment") {
         history.replaceState(null, "", target);
