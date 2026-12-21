@@ -16,3 +16,4 @@ backend/bootstrap/cache/*.php
 AKSES*.txt
 node_modules/
 /dist/
+/.netlify/
