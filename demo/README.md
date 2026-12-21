@@ -7,7 +7,7 @@ Branch `demo-netlify` berisi simulasi lokal di browser. Siapa pun yang dapat mem
 - Hubungkan repositori ke situs Netlify baru. Pilih branch `demo-netlify` dan gunakan direktori utama repositori sebagai base. Pengaturan di `netlify.toml` menjalankan `node demo/build.mjs` dan menerbitkan `dist`.
 - Untuk unggahan manual, jalankan perintah tersebut dengan Node.js 22 atau lebih baru lalu unggah folder `dist` ke Netlify Drop. Jika memakai ZIP yang sudah dibangun, ekstrak dan unggah folder yang langsung berisi `index.html`, `_headers` dan `_redirects`.
 - Hanya terbitkan isi `dist`. Tidak perlu mengatur database, PHP, token atau variabel .env. Berkas _redirects menangani akses langsung ke halaman internal.
-- Uji dengan membuka ulang /admin, /redaksi dan /berita/1 melalui bilah alamat. Matikan situs setelah presentasi jika sudah tidak diperlukan.
+- Uji dengan membuka ulang /admin, /redaksi dan /berita/?id=1 melalui bilah alamat. Matikan situs setelah presentasi jika sudah tidak diperlukan.
 
 ## Alur presentasi
 

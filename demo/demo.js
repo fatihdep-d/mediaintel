@@ -100,7 +100,7 @@
   };
   const ch = (s) => esc(db.channels[s.channel - 1]),
     author = (s) => esc(find(db.users, s.author)?.name),
-    link = (s) => `/berita/${s.id}`,
+    link = (s) => `/berita/?id=${s.id}`,
     img = (s) => `<img src="${esc(s.image)}" alt="">`;
   const logo = `<a class="logo" href="/"><img width="50" height="50" src="/assets/mi.svg" alt=""><span>Media<em>Intelektual</em><small>${esc(db.tag)}</small></span></a>`;
   const bar = `<div class="demoBar"><span>Demo · Data contoh di browser ini</span>${user ? '<a href="/ruang">Dashboard</a>' : ""}<a href="/admin">Admin</a><a href="/redaksi">Redaksi</a><button id="reset">Reset demo</button></div>`;
@@ -350,7 +350,7 @@ ${
           (map(
             list,
             (s) =>
-              `<section class="panel"><div class="storyLine">${img(s)}<div><b>${ch(s)} · ${s.status}</b><h3><a href="/ruang/tulis/${s.id}">${esc(s.title)}</a></h3><small>${author(s)} · ${s.time ? date(s.time) : ago(s.updated)}</small></div><a class="btn light" href="/ruang/tulis/${s.id}">${admin && s.status === "Tinjauan" ? "Tinjau" : "Buka"} →</a></div>${s.note ? `<p>Catatan admin — ${esc(s.note)}</p>` : ""}</section>`,
+              `<section class="panel"><div class="storyLine">${img(s)}<div><b>${ch(s)} · ${s.status}</b><h3><a href="/ruang/tulis/?id=${s.id}">${esc(s.title)}</a></h3><small>${author(s)} · ${s.time ? date(s.time) : ago(s.updated)}</small></div><a class="btn light" href="/ruang/tulis/?id=${s.id}">${admin && s.status === "Tinjauan" ? "Tinjau" : "Buka"} →</a></div>${s.note ? `<p>Catatan admin — ${esc(s.note)}</p>` : ""}</section>`,
           ) || '<div class="empty">Belum ada berita yang sesuai.</div>')
         );
       }
@@ -406,13 +406,13 @@ ${s && admin ? "<hr>" + form("status", (s.status === "Tinjauan" ? '<label>Catata
     const [, root, page, id] = p.split("/");
     if (p === "/") return home();
     if (p === "/lapor") return report();
-    if (root === "berita") return article(find(published, page));
+    if (root === "berita") return article(find(published, page || q.get("id")));
     if (root === "admin" || root === "redaksi") return login(root);
     if (root === "ruang")
       return !user
         ? login("redaksi")
         : page === "tulis"
-          ? edit(id)
+          ? edit(id || q.get("id"))
           : desk(page || "ringkasan");
     return portal('<h1>Halaman tidak ditemukan</h1><a href="/">Beranda</a>');
   }
@@ -507,7 +507,7 @@ ${s && admin ? "<hr>" + form("status", (s.status === "Tinjauan" ? '<label>Catata
             approved: false,
           });
           notice = "Komentar menunggu persetujuan admin.";
-          target += "#komentar";
+          target = location.pathname + location.search + "#komentar";
           break;
         case "report":
           db.reports.unshift({
