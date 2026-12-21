@@ -22,7 +22,7 @@
  @foreach($channels->take(6) as $c)
  <a class="{{request()->integer('kanal')===$c->id?'active':''}}" href="/?kanal={{$c->id}}">{{$c->name}}</a>
  @endforeach
- <a href="/?indeks=1">Indeks</a></div>
+ <a class="{{request()->has('indeks') && !request()->integer('kanal') ? 'active' : ''}}" href="/?indeks=1">Indeks</a></div>
  <button data-toggle="cari" aria-label="Cari berita">{{ $icon('search') }}</button>
  <a href="/?simpan=" data-saved aria-label="Berita tersimpan">{{ $icon('bookmark') }}</a>
  </div></nav>

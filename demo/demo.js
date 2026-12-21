@@ -128,7 +128,7 @@
   function portal(body) {
     return `<header><div class="wrap mast">${logo}<div class="tools"><span class="today">${date(now, { weekday: "long", day: "2-digit", month: "long", year: "numeric" }).replace(" WITA", "")}</span><a class="btn red" href="/lapor">${icon("megaphone")} <span>Lapor<span class="wide"> Kejadian</span></span></a><button class="square" data-theme aria-label="Ganti tema">${icon("moon")}</button></div></div>
 <nav><div class="wrap nav"><button data-toggle="kanal" aria-label="Semua kanal">${icon("menu")}</button>
-<div class="links"><a class="${p === "/" && !q.size ? "active" : ""}" href="/">Terkini</a>${nav(6)}<a href="/?indeks=1">Indeks</a></div>
+<div class="links"><a class="${p === "/" && !q.size ? "active" : ""}" href="/">Terkini</a>${nav(6)}<a class="${q.has("indeks") && !kanal ? "active" : ""}" href="/?indeks=1">Indeks</a></div>
 <button data-toggle="cari" aria-label="Cari berita">${icon("search")}</button><a href="/?simpan=" data-saved aria-label="Berita tersimpan">${icon("bookmark")}</a></div></nav>
 <div id="kanal" class="wrap drawer" hidden>${nav()}<a href="/?indeks=1">Indeks berita</a><a href="/lapor">Laporan warga</a></div>
 <form id="cari" class="wrap search" action="/" ${q.has("q") ? "" : "hidden"}>${icon("search")}<input type="search" name="q" value="${esc(search)}" placeholder="Cari berita, topik, atau lokasi…" maxlength="90"><button class="btn">Cari</button></form>

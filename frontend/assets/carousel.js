@@ -10,31 +10,11 @@ document.querySelectorAll('.slides').forEach(root => {
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const wrap = i => (i + slides.length) % slides.length
   let index = 0, timer, drag, suppressClick = false
-  let paused = motion.matches, hovering = false, visible = true
-  const controls = document.createElement('div')
-  controls.className = 'slide-tools'
-  root.append(controls)
-  function button(label, path, action) {
-    const el = document.createElement('button')
-    el.type = 'button'
-    el.setAttribute('aria-label', label)
-    el.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'
-    el.onclick = action
-    controls.append(el)
-    return el
-  }
-  const pause = button('Jeda', '', () => {
-    paused = !paused
-    schedule()
-  })
-  button('Berita sebelumnya', 'M15 5l-7 7 7 7', () => move(-1))
-  button('Berita berikutnya', 'M9 5l7 7-7 7', () => move(1))
+  let hovering = false, visible = true
 
   function schedule() {
     clearTimeout(timer)
-    pause.setAttribute('aria-label', paused ? 'Putar otomatis' : 'Jeda putar otomatis')
-    pause.querySelector('path').setAttribute('d', paused ? 'M7 4l12 8-12 8z' : 'M8 5v14M16 5v14')
-    if (!paused && !hovering && visible && !document.hidden && !drag &&
+    if (!motion.matches && !hovering && visible && !document.hidden && !drag &&
         !root.querySelector(':focus-visible')) timer = setTimeout(() => move(1), 2500)
   }
 
@@ -78,7 +58,7 @@ document.querySelectorAll('.slides').forEach(root => {
   root.addEventListener('dragstart', e => e.preventDefault())
   root.addEventListener('pointerdown', e => {
     // The outgoing slide is inert, so a drag mid-transition can start on the root.
-    if (!e.isPrimary || e.button !== 0 || e.target.closest('.slide-tools, .dots')) return
+    if (!e.isPrimary || e.button !== 0 || e.target.closest('.dots')) return
     suppressClick = false
     settle()
     drag = {id:e.pointerId, x:e.clientX, y:e.clientY, offset:0}
@@ -123,7 +103,7 @@ document.querySelectorAll('.slides').forEach(root => {
   })
   root.addEventListener('focusin', schedule)
   root.addEventListener('focusout', () => queueMicrotask(schedule))
-  motion.addEventListener('change', () => { paused = motion.matches; schedule() })
+  motion.addEventListener('change', schedule)
   document.addEventListener('visibilitychange', schedule)
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting

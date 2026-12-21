@@ -10,6 +10,31 @@ one('[data-theme]')?.addEventListener('click',()=>{
  const mode=document.documentElement.classList.contains('dark')?'light':'dark'
  write('mode',mode);theme(mode)
 })
+// Use scroll-content coordinates so the highlight tracks the same link on narrow screens.
+const channels = one('header .links')
+if (channels) {
+ const highlight = link => {
+  if (!link) {
+   channels.classList.remove('highlight')
+   return
+  }
+  channels.style.setProperty('--highlight-x', link.offsetLeft + 'px')
+  channels.style.setProperty('--highlight-width', link.offsetWidth + 'px')
+  channels.classList.add('highlight')
+ }
+ const active = channels.querySelector('.active')
+ if (active && active.offsetLeft + active.offsetWidth > channels.clientWidth) {
+  channels.scrollLeft = active.offsetLeft
+ }
+ const focused = () => channels.querySelector('a:focus-visible')
+ channels.addEventListener('pointerover', e => {
+  if (e.pointerType === 'mouse' && e.target.matches('a')) highlight(e.target)
+ })
+ channels.addEventListener('pointerleave', () => highlight(focused()))
+ channels.addEventListener('focusin', e => highlight(e.target))
+ channels.addEventListener('focusout', () => highlight(channels.querySelector('a:hover')))
+ new ResizeObserver(() => highlight(focused() || channels.querySelector('a:hover'))).observe(channels)
+}
 all('[data-toggle]').forEach(el=>el.onclick=()=>{
  const box=document.getElementById(el.dataset.toggle)
  box.hidden=!box.hidden
