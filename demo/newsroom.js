@@ -254,7 +254,11 @@ function createDesk({
         dirty = false;
         delete status.dataset.error;
         status.textContent =
-          "Cadangan otomatis · " + new Date().toLocaleTimeString("id-ID");
+          "Cadangan otomatis · " +
+          new Date().toLocaleTimeString("id-ID", {
+            timeZone: "Asia/Makassar",
+          }) +
+          " WITA";
       } catch {
         status.dataset.error = "true";
         status.textContent = "Penyimpanan penuh. Simpan draf sebelum keluar.";

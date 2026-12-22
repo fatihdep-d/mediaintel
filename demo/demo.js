@@ -466,6 +466,8 @@ ${s.sample || !cfg.online ? "" : form("comment", input("Nama", "name") + area("T
             "pen-line",
           ],
         ];
+    if (!admin && tasks.every(([, count]) => !count))
+      tasks.unshift(tasks.pop());
     const top = own
       .filter((s) => s.status === "Terbit")
       .sort((a, b) => b.views - a.views)

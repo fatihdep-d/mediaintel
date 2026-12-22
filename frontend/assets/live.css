@@ -305,3 +305,10 @@
     width: 100%;
   }
 }
+.denied a {
+  display: block;
+  width: fit-content;
+  margin-top: 12px;
+  font-weight: 700;
+  color: var(--link);
+}
