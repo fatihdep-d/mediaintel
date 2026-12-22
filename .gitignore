@@ -16,3 +16,8 @@ backend/bootstrap/cache/*.php
 AKSES*.txt
 node_modules/
 /dist/
+/.runtime/
+/release/
+/.netlify/
+/local-news/
+/runtime-files/

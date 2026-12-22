@@ -10,17 +10,11 @@ process.chdir(fileURLToPath(new URL("../", import.meta.url)));
 mkdirSync("dist", { recursive: true });
 for (const dir of ["assets", "licenses"])
   cpSync("frontend/" + dir, "dist/" + dir, { recursive: true });
-for (const file of [
-  "edition.css",
-  "index.html",
-  "enhancements.css",
-  "_headers",
-  "_redirects",
-])
+for (const file of ["edition.css", "enhancements.css"])
   cpSync("demo/" + file, "dist/" + file);
 write(
   "dist/demo.js",
-  ["reader.js", "newsroom.js", "demo.js"]
+  ["reader.js", "newsroom.js", "operations.js", "demo.js"]
     .map((name) => read("demo/" + name, "utf8"))
     .join("\n;\n"),
 );
@@ -60,81 +54,3 @@ write(
       footerLinks,
     }),
 );
-
-cpSync("demo/index.html", "dist/404.html");
-// Netlify Drop can omit rewrite rules. Serve each screen directly as well.
-for (const route of [
-  "admin",
-  "redaksi",
-  "lapor",
-  "berita",
-  "ruang",
-  "ruang/tulis",
-  "ruang/ringkasan",
-  "ruang/berita",
-  "ruang/kalender",
-  "ruang/laporan",
-  "ruang/tinjauan",
-  "ruang/komentar",
-  "ruang/kanal",
-  "ruang/tim",
-  "ruang/pengaturan",
-]) {
-  mkdirSync("dist/" + route, { recursive: true });
-  cpSync("demo/index.html", "dist/" + route + "/index.html");
-}
-
-// Give social crawlers a static title and picture only for bundled public samples.
-const base = new URL(
-  process.env.URL || "https://mediaintelektual-demo.netlify.app",
-).origin;
-const html = read("demo/index.html", "utf8");
-const escape = (v) =>
-  v
-    .replaceAll("&", "&amp;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
-function metadata(path, title, desc, photo, type) {
-  const pageTitle = type === "article" ? title + " · MediaIntelektual" : title;
-  const values = {
-    "og:type": type,
-    "og:locale": "id_ID",
-    "og:site_name": "MediaIntelektual · Demo",
-    "og:title": title,
-    "og:description": desc,
-    "og:image": base + "/assets/" + photo + ".jpg",
-    "og:url": base + path,
-  };
-  return html.replace(
-    /<title>.*?<\/title>/,
-    () => `<title>${escape(pageTitle)}</title>
-    <meta name="description" content="${escape(desc)}">
-    <meta name="twitter:card" content="summary_large_image">
-    ${Object.entries(values)
-      .map(
-        ([key, value]) => `<meta property="${key}" content="${escape(value)}">`,
-      )
-      .join("\n    ")}`,
-  );
-}
-write(
-  "dist/index.html",
-  metadata(
-    "/",
-    "MediaIntelektual · Demo",
-    "Simulasi portal berita Makassar dan Sulawesi Selatan.",
-    "island",
-    "website",
-  ),
-);
-function preview([, image, title, first], id) {
-  const path = `/berita/${id}/`;
-  mkdirSync("dist" + path, { recursive: true });
-  write(
-    "dist" + path + "index.html",
-    metadata(path, title, "Berita contoh · " + first, image, "article"),
-  );
-}
-articles.slice(0, 11).forEach((a, i) => preview(a, i + 1));
-extra.forEach((a, i) => preview(a, i + 101));

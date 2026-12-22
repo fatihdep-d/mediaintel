@@ -107,6 +107,9 @@ function createDesk({
   ];
   const fallback = (id) => covers[id - 1] || "city";
   const fields = [
+    "seo",
+    "source",
+    "slug",
     "title",
     "headline",
     "body",
@@ -121,12 +124,12 @@ function createDesk({
   ];
   const art = (key) => "/assets/" + key + ".jpg";
   function media(s, r) {
-    const selected = s?.image || r?.image;
+    const selected = s?.image;
     const choices = map(
       Object.keys(seed.photos),
       (key) => `<option value="${key}">${esc(seed.photos[key])}</option>`,
     );
-    return `<section class="mediaTools"><h3>Visual berita</h3><label>Foto utama<select name="cover">${selected ? '<option value="current">Gunakan foto saat ini</option>' : ""}<option value="auto">Otomatis sesuai kanal</option>${choices}</select></label>
+    return `<section class="mediaTools"><h3>Visual berita</h3><label>Foto utama<select name="cover">${selected ? '<option value="current">Gunakan foto saat ini</option>' : ""}<option value="auto">Otomatis sesuai kanal</option>${choices}${map(db.library, (m) => `<option value="${esc(m.image)}">${esc(m.title || "Pustaka media")}</option>`)}</select></label>
     <div class="focusTool"><img id="crop" alt="Contoh potongan foto"><div><strong>Titik fokus</strong>
     <label>Horizontal<input type="range" min="0" max="100" value="${s?.x ?? 50}" name="x"></label>
     <label>Vertikal<input type="range" min="0" max="100" value="${s?.y ?? 50}" name="y"></label></div></div>
@@ -165,7 +168,8 @@ function createDesk({
       choice = form.elements.cover?.value || "current";
     return (
       upload ||
-      (choice === "current" ? s?.image || r?.image : null) ||
+      db.library.find((m) => m.image === choice)?.image ||
+      (choice === "current" ? s?.image : null) ||
       art(
         Object.hasOwn(seed.photos, choice)
           ? choice
@@ -208,7 +212,7 @@ function createDesk({
       status = $("#draftStatus");
     const gallery = [...form.querySelectorAll("[name=gallery]")];
     backupKey =
-      "mi.draft." +
+      "mi.live.draft." +
       user.id +
       "." +
       (s?.id || "new-" + (Number(q.get("laporan")) || 0));
@@ -265,7 +269,16 @@ function createDesk({
     };
     const restore = (values, onlyText = false) => {
       for (const name of onlyText
-        ? ["title", "headline", "body", "summary", "channel"]
+        ? [
+            "title",
+            "headline",
+            "body",
+            "summary",
+            "channel",
+            "seo",
+            "source",
+            "slug",
+          ]
         : fields)
         if (e[name] && values[name] != null) e[name].value = values[name];
       if (!onlyText)

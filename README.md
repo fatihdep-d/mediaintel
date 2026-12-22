@@ -1,4 +1,8 @@
-# MediaIntelektual • demo lokal
+# MediaIntelektual
+
+Untuk cabang `demo-netlifys`, ikuti [panduan Netlify dan ruang redaksi](demo/README.md). Petunjuk XAMPP di bawah hanya berlaku untuk demo lokal lama.
+
+## Demo lokal XAMPP
 
 Setelah clone dari GitHub, ikuti [panduan instalasi](MULAI-DI-SINI.txt) untuk memasang dependensi Laravel dengan Composer, membuat file `backend/.env`, dan menyiapkan database MySQL atau MariaDB. Simpan file akses dan kata sandi secara pribadi.
 

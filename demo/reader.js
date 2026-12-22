@@ -1,23 +1,17 @@
-// Public tools for the browser-only edition.
-function createReader({ $, esc, icon, map, published, seed, sheet, toast }) {
-  const samples = new Map([
-    ...seed.articles.slice(0, 11).map((a, i) => [i + 1, a]),
-    ...seed.extra.map((a, i) => [101 + i, a]),
-  ]);
-  function shareable(s) {
-    const a = samples.get(s.id);
-    return (
-      !!a &&
-      !s.local &&
-      s.channel === a[0] &&
-      s.image === "/assets/" + a[1] + ".jpg" &&
-      s.title === a[2] &&
-      s.body === a.slice(3).join("\n\n") &&
-      !s.summary &&
-      !s.credit &&
-      !s.caption
-    );
-  }
+function createReader({
+  $,
+  esc,
+  icon,
+  map,
+  published,
+  seed,
+  sheet,
+  toast,
+  cfg,
+}) {
+  const shareable = (s) => !!s;
+  const optimized = (src) =>
+    src?.startsWith("/assets/") ? src.replace(/\.jpg$/, ".webp") : src;
   const readIds = () =>
     (localStorage.getItem("mi.recent") || "")
       .split(",")
@@ -36,13 +30,19 @@ function createReader({ $, esc, icon, map, published, seed, sheet, toast }) {
     } catch {}
   }
   function slot(name) {
-    // Reserved space only. No publisher IDs or third-party requests in the demo.
-    return `<aside class="adSpace placement-${name}" data-ad-slot="${name}" aria-label="Iklan"><small>Iklan</small><div class="adFrame"><span>Ruang iklan</span></div></aside>`;
+    if (
+      !cfg.online ||
+      !cfg.publisher ||
+      !cfg.ads[name] ||
+      localStorage.getItem("mi.google") !== "yes"
+    )
+      return "";
+    return `<aside class="adSpace placement-${name}" aria-label="Iklan"><small>Iklan</small><ins class="adsbygoogle" style="display:block" data-ad-client="${esc(cfg.publisher)}" data-ad-slot="${esc(cfg.ads[name])}" data-ad-format="auto" data-full-width-responsive="true"></ins></aside>`;
   }
   const position = (s) =>
     `object-position:${Number(s.x ?? 50)}% ${Number(s.y ?? 50)}%`;
   const picture = (s, priority = false) =>
-    `<img src="${esc(s.image)}" style="${position(s)}" alt="" decoding="async" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'}>`;
+    `<img src="${esc(optimized(s.image))}" style="${position(s)}" alt="" decoding="async" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'}>`;
   function gallery(s) {
     const items = [
       {
@@ -50,7 +50,7 @@ function createReader({ $, esc, icon, map, published, seed, sheet, toast }) {
         label: s.caption || s.title,
         credit:
           s.credit ||
-          (s.image.startsWith("data:") ? "Unggahan redaksi" : "Unsplash"),
+          (!s.image.startsWith("/assets/") ? "Unggahan redaksi" : "Unsplash"),
       },
       ...(s.gallery || [])
         .filter((k) => seed.photos[k])
@@ -65,7 +65,7 @@ function createReader({ $, esc, icon, map, published, seed, sheet, toast }) {
         ? `<div class="photoStrip">${map(items, (item, i) => `<button type="button" data-view="${i}" aria-label="Buka foto ${i + 1}">${picture(item)}</button>`)}<small>${items.length} foto</small></div>`
         : "";
     return (
-      `<figure><button class="expandPhoto" data-view="0" aria-label="Perbesar foto berita"><img class="cover" fetchpriority="high" style="${position(s)}" src="${esc(s.image)}" alt="${esc(items[0].label)}"><span>${icon("camera")} ${items.length}</span></button><figcaption>${esc(s.caption || "Foto ilustrasi")} · ${esc(items[0].credit)}</figcaption>${thumbs}</figure>` +
+      `<figure><button class="expandPhoto" data-view="0" aria-label="Perbesar foto berita"><img class="cover" fetchpriority="high" style="${position(s)}" src="${esc(optimized(s.image))}" alt="${esc(items[0].label)}"><span>${icon("camera")} ${items.length}</span></button><figcaption>${esc(s.caption || "Foto ilustrasi")} · ${esc(items[0].credit)}</figcaption>${thumbs}</figure>` +
       sheet(
         "viewer",
         "Foto berita",

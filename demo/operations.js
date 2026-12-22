@@ -1,0 +1,465 @@
+function createOperations({
+  $,
+  db,
+  cfg,
+  user,
+  admin,
+  esc,
+  icon,
+  map,
+  link,
+  find,
+  form,
+  button,
+  input,
+  logo,
+  file,
+  date,
+  q,
+  toast,
+  published,
+}) {
+  const field = (
+    label,
+    name,
+    value = "",
+    max = 160,
+    type = "text",
+    attrs = "",
+  ) =>
+    `<label>${label}<input type="${type}" name="${name}" value="${esc(value)}" maxlength="${max}" ${attrs}></label>`;
+  const password = (label, required = true) =>
+    field(
+      label,
+      "password",
+      "",
+      72,
+      "password",
+      'autocomplete="new-password" minlength="12" ' +
+        (required ? "required" : ""),
+    );
+  const code = field(
+    "Kode autentikasi jika aktif",
+    "code",
+    "",
+    6,
+    "text",
+    'autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}"',
+  );
+  function login(role) {
+    return form(
+      "login",
+      `<input type="hidden" name="role" value="${role}">` +
+        field(
+          "Nama pengguna",
+          "login",
+          "",
+          48,
+          "text",
+          'autocomplete="username" required',
+        ) +
+        field(
+          "Kata sandi",
+          "password",
+          "",
+          72,
+          "password",
+          'autocomplete="current-password" required',
+        ) +
+        code +
+        button("Masuk"),
+    );
+  }
+  const checked = (name, txt, v) =>
+    `<label class="optIn"><input type="checkbox" name="${name}" ${v ? "checked" : ""}> ${txt}</label>`;
+  const option = (id, label, current) =>
+    `<option value="${esc(id)}" ${String(id) === String(current) ? "selected" : ""}>${esc(label)}</option>`;
+  const avatar = (u) =>
+    u?.avatar ? `<img src="${esc(u.avatar)}" alt="">` : esc(u?.name?.[0]);
+  function panel(name) {
+    const wrap = (op, html) => form(op, html, "panel form liveForm");
+    switch (name) {
+      case "pengaturan":
+        return wrap(
+          "settings",
+          `<div class="tagPreview">${logo}</div>${input("Teks di bawah logo", "tag", 45, cfg.tag)}
+${map(["logo", "favicon"], (k) => `<label>Ganti ${k} (opsional)<input type="file" accept="image/png,image/webp,image/jpeg" name="${k}"></label>`)}
+<h3>Kontak dan media sosial</h3>${field("Email redaksi", "contact", cfg.contact, 128, "email")}${field("Email kerja sama", "partner", cfg.partner, 128, "email")}
+${map(["Instagram", "Facebook", "X", "YouTube", "TikTok"], (k) => field(k, k, cfg.social[k], 240, "url", 'placeholder="https://"'))}
+<h3>Penerbitan</h3><label>Berita mendesak<select name="breaking">${option(0, "Nonaktif", cfg.breaking)}${map(
+            db.stories.filter((s) => s.hasLive),
+            (s) => option(s.id, s.title, cfg.breaking),
+          )}</select></label>
+${checked("online", "Buka portal untuk publik", cfg.online)}
+<small>Mode publik menghapus contoh dari tampilan, membuka laporan dan komentar, serta mengizinkan pengindeksan. Isi email redaksi dan terbitkan setidaknya satu berita asli dahulu. Naskah yang sudah terbit tetap dapat dibaca melalui tautan pratinjau.</small>
+${button("Simpan perubahan")}`,
+        );
+      case "iklan":
+        return wrap(
+          "ads",
+          `<h3>Google AdSense</h3><p>Unit tanpa ID atau tanpa persetujuan pembaca disembunyikan. Tayangan memerlukan persetujuan Google.</p>
+${field("ID penayang", "publisher", cfg.publisher, 32, "text", 'placeholder="ca-pub-…"')}
+${map(
+  [
+    ["home-banner", "Beranda"],
+    ["sidebar", "Kolom samping"],
+    ["article", "Artikel"],
+  ],
+  ([key, title]) =>
+    `<div class="panel">${checked("on-" + key, title, cfg.ads[key])}${field("ID unit iklan", key, cfg.ads[key], 16, "text", 'inputmode="numeric"')}</div>`,
+)}
+<h3>Google Analytics</h3>${field("ID pengukuran", "ga", cfg.ga, 32, "text", 'placeholder="G-…"')}${button("Simpan konfigurasi")}`,
+        );
+      case "akun":
+        return wrap(
+          "account",
+          `<h3>${esc(user.login)} · ${db.sessionCount} sesi aktif</h3>
+${input("Nama tampilan", "name", 60, user.name)}${field("Bio penulis", "bio", user.bio, 250)}
+${file.replace("Foto pendukung", "Foto profil")}
+<h3>Keamanan akun</h3>
+${field("Kata sandi saat ini", "current", "", 72, "password", 'required autocomplete="current-password"')}
+${password("Kata sandi baru (opsional, minimal 12 karakter)", false)}
+<small>Setiap penyimpanan mengeluarkan akun ini dari perangkat lain.</small>
+${db.setup ? `<p>Tambahkan kunci ini secara manual ke aplikasi autentikator. Simpan salinannya di tempat aman.</p><code>${esc(db.setup)}</code>` : ""}
+${db.otp || db.setup ? code : ""}
+<div class="actions">${button("Simpan akun", "update")}${db.otp ? button("Nonaktifkan dua langkah", "disable", "btn light", "Matikan verifikasi dua langkah?") : db.setup ? button("Verifikasi dan aktifkan", "enable", "btn light") : button("Siapkan verifikasi dua langkah", "setup", "btn light")}</div>`,
+        );
+      case "aktivitas":
+        return (
+          map(
+            db.log,
+            (item) =>
+              `<div class="panel"><strong>${esc(item.event)} ${item.object ? "#" + item.object : ""}</strong><br><small>${esc(item.by)} · ${date(item.time)}</small></div>`,
+          ) || "<p>Belum ada aktivitas.</p>"
+        );
+      case "media":
+        return (
+          wrap(
+            "media",
+            input("Nama foto", "title", 160) +
+              field("Kredit foto", "credit", "", 90) +
+              file.replace(" (opsional)", "") +
+              button("Unggah foto"),
+          ) +
+          `<div class="library">${map(db.library, (m) => `<figure class="panel"><img src="${esc(m.image)}" loading="lazy" alt=""><figcaption>${esc(m.title || "Foto tim")}<br><small>${esc(m.credit)} · ${date(m.time)}</small></figcaption></figure>`)}</div>`
+        );
+    }
+  }
+  function filters() {
+    return `<select name="channel" aria-label="Kanal">${option("", "Semua kanal")}${map(db.channels, (c, i) => option(i + 1, c, q.get("channel")))}</select>
+<select name="author" aria-label="Penulis">${option("", "Semua penulis")}${map(
+      db.users.filter((u) => admin || u.id === user.id),
+      (u) => option(u.id, u.name, q.get("author")),
+    )}</select>
+${field("Diperbarui", "day", q.get("day"), 10, "date")}`;
+  }
+  const matches = (s) =>
+    (!q.get("channel") || s.channel === +q.get("channel")) &&
+    (!q.get("author") || s.author === +q.get("author")) &&
+    (!q.get("day") ||
+      new Date(s.updated + 28800000).toISOString().slice(0, 10) ===
+        q.get("day"));
+  const reportFilters = () =>
+    `<form class="actions"><input aria-label="Cari laporan" name="q" placeholder="Nama, judul, lokasi, nomor" value="${esc(q.get("q"))}"><select name="status" aria-label="Status laporan">${option("", "Semua status")}${map(["Baru", "Diperiksa", "Ditugaskan", "Selesai", "Ditolak"], (v) => option(v, v, q.get("status")))}</select>${button("Filter")}</form>`;
+  function period() {
+    const href = (val) => {
+      const url = new URLSearchParams(q);
+      url.set("periode", val);
+      return "?" + esc(url) + "#peringkat";
+    };
+    return `<nav class="period" id="peringkat">${map(
+      [
+        ["day", "Hari ini"],
+        ["week", "7 hari"],
+      ],
+      ([v, t]) =>
+        `<a href="${href(v)}" aria-current="${(q.get("periode") || "day") === v}">${t}</a>`,
+    )}</nav>`;
+  }
+  function breaking() {
+    const s = find(published, cfg.breaking);
+    return s
+      ? `<a class="flash" href="${link(s)}"><b>Berita mendesak</b>${esc(s.title)}</a>`
+      : "";
+  }
+  function byline(s) {
+    const ed = find(db.users, s.editor);
+    return `<small class="creditLine">${ed && ed.id ? "Editor · " + esc(ed.name) : ""}${s.updated > s.time ? " · Diperbarui " + date(s.updated) : ""}</small>`;
+  }
+  const details = (s) =>
+    `<div class="storyEnd">${s.source ? `<strong>Sumber · ${esc(s.source)}</strong>` : ""}<button type="button" id="printStory">Cetak berita</button>${cfg.contact ? `<a href="mailto:${esc(cfg.contact)}?subject=${encodeURIComponent("Koreksi " + s.title)}&amp;body=${encodeURIComponent(location.origin + link(s))}">Laporkan kekeliruan</a>` : ""}</div>`;
+  function inline(t) {
+    return esc(t)
+      .replace(
+        /\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*/g,
+        (_, label, url, bold, italic) =>
+          url
+            ? `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`
+            : bold
+              ? `<strong>${bold}</strong>`
+              : `<em>${italic}</em>`,
+      )
+      .replace(/\n/g, "<br>");
+  }
+  function paragraph(t) {
+    const m = t
+      .trim()
+      .match(
+        /^!\[([^\]]*)\]\((\/(?:media\/[a-f0-9]{48}|assets\/[a-z0-9_-]+)\.jpg)\)$/,
+      );
+    if (m)
+      return `<figure><img loading="lazy" src="${m[2]}" alt="${esc(m[1])}"><figcaption>${esc(m[1])}</figcaption></figure>`;
+    return t.startsWith("## ")
+      ? `<h2>${inline(t.slice(3))}</h2>`
+      : t.startsWith("> ")
+        ? `<blockquote>${inline(t.slice(2))}</blockquote>`
+        : `<p>${inline(t)}</p>`;
+  }
+  const thread = (s) =>
+    s
+      ? `<section class="panel discussion"><h3>Diskusi internal</h3>${map(s.thread || [], (n) => `<p><small>${esc(n.by)} · ${date(n.time)}</small><br>${esc(n.text)}</p>`)}${form("thread", input("Pesan untuk tim", "message", 800) + button("Kirim catatan"), "form", s.id)}</section>`
+      : "";
+  const editor = (s, editable) =>
+    field("Sumber informasi", "source", s?.source, 200) +
+    field("Slug berita", "slug", s?.slug, 100) +
+    field("Deskripsi SEO", "seo", s?.seo, 160) +
+    `<div class="metaPreview"><small id="wordCount"></small><strong></strong><small id="metaPath"></small><span></span></div><p hidden id="otherEditor" role="status"></p>` +
+    (editable
+      ? `<div class="formatTools">${map(["Tebal", "Miring", "Subjudul", "Kutipan", "Tautan", "Foto"], (t, i) => `<button type="button" data-mark="${i}">${t}</button>`)}</div><div hidden id="inlinePhotos">${map([...db.library, ...Object.entries(seed.photos).map(([k, title]) => ({ image: "/assets/" + k + ".jpg", title }))], (m) => `<button type="button" data-inline="${esc(m.image)}" title="${esc(m.title)}"><img src="${esc(m.image)}" alt="${esc(m.title || "Pilih foto")}" loading="lazy"></button>`)}</div>`
+      : "");
+
+  function compose(f) {
+    const el = f.elements,
+      body = el.body;
+    function count() {
+      const words = body.value.trim().split(/\s+/).filter(Boolean).length;
+      $("#wordCount").textContent =
+        words +
+        " kata · " +
+        Math.ceil(words / 200) +
+        " menit baca · Pratinjau pencarian";
+      $(".metaPreview strong").textContent = el.title.value || "Judul berita";
+      $("#metaPath").textContent =
+        location.host +
+        "/berita/" +
+        (f.dataset.id || "…") +
+        "/" +
+        (el.slug.value || el.title.value)
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "")
+          .slice(0, 100);
+      $(".metaPreview span").textContent = (
+        el.seo.value ||
+        el.summary.value ||
+        body.value
+      ).slice(0, 160);
+    }
+    count();
+    f.addEventListener("input", count);
+    f.addEventListener("change", count);
+    if (!el.cover) return;
+    const wrap = (prefix, suffix, sample) => {
+      const start = body.selectionStart,
+        selected = body.value.slice(start, body.selectionEnd) || sample;
+      body.setRangeText(
+        prefix + selected + suffix,
+        start,
+        body.selectionEnd,
+        "end",
+      );
+      body.focus();
+      body.setSelectionRange(
+        start + prefix.length,
+        start + prefix.length + selected.length,
+      );
+      body.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    f.querySelectorAll("[data-mark]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          const i = +b.dataset.mark;
+          if (i === 5) {
+            $("#inlinePhotos").hidden = !$("#inlinePhotos").hidden;
+            return;
+          }
+          if (i === 4) {
+            const url = prompt("Alamat tautan HTTPS", "https://");
+            if (!url) return;
+            if (!/^https:\/\/[^\s)]+$/.test(url))
+              return toast("Masukkan alamat HTTPS.");
+            wrap("[", "](" + url + ")", "Tautan");
+            return;
+          }
+          wrap(
+            ...[
+              ["**", "**", "Tebal"],
+              ["*", "*", "Miring"],
+              ["\n\n## ", "\n\n", "Subjudul"],
+              ["\n\n> ", "\n\n", "Kutipan"],
+            ][i],
+          );
+        }),
+    );
+    f.querySelectorAll("[data-inline]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          wrap(
+            "\n\n![",
+            "](" + b.dataset.inline + ")\n\n",
+            b.title || "Keterangan foto",
+          );
+          $("#inlinePhotos").hidden = true;
+        }),
+    );
+    if (f.dataset.id && "BroadcastChannel" in window) {
+      const channel = new BroadcastChannel("mi-editor-" + f.dataset.id);
+      channel.onmessage = (e) => {
+        const box = $("#otherEditor");
+        box.hidden = e.data === "left";
+        box.textContent =
+          "Naskah ini juga dibuka di tab lain. Periksa versi sebelum menyimpan.";
+        if (e.data === "open") channel.postMessage("here");
+      };
+      channel.postMessage("open");
+      window.addEventListener(
+        "pagehide",
+        () => {
+          channel.postMessage("left");
+          channel.close();
+        },
+        { once: true },
+      );
+    }
+  }
+  function footer() {
+    $(".footer-info b").textContent = "MediaIntelektual";
+    const mail = (addr, txt) =>
+      addr
+        ? `<p>${txt}<br><a href="mailto:${esc(addr)}">${esc(addr)}</a></p>`
+        : "";
+    const contact = mail(cfg.contact, "Redaksi"),
+      partner = mail(cfg.partner || cfg.contact, "Iklan dan kerja sama");
+    const info = (key, value) => ($("#info-" + key).innerHTML = value);
+    $("#info-about").content.lastElementChild.remove();
+    $("#info-editors").content.lastElementChild.remove();
+    info("editors", $("#info-editors").innerHTML + contact);
+    info(
+      "corrections",
+      "<p>Sertakan judul dan tautan berita yang perlu dikoreksi, bagian yang dipersoalkan, serta informasi pendukung.</p>" +
+        contact,
+    );
+    info(
+      "contact",
+      (contact + partner ||
+        "<p>Kontak resmi akan tersedia saat portal diluncurkan.</p>") +
+        '<a class="btn" href="/lapor">Lapor kejadian</a>',
+    );
+    info(
+      "ads",
+      "<p>Penempatan iklan tersedia di beranda, kolom samping dan artikel.</p>" +
+        partner,
+    );
+    info("jobs", "<p>Belum ada lowongan yang dibuka.</p>");
+    info(
+      "terms",
+      "<p>Gunakan hanya informasi dan foto yang Anda berhak bagikan. Jangan unggah data sensitif. Komentar ditinjau sebelum ditampilkan dan laporan diteruskan ke tim redaksi untuk diperiksa.</p>",
+    );
+    info(
+      "privacy",
+      "<p>Tema, berita tersimpan dan riwayat baca disimpan di perangkat Anda. Server menyimpan kiriman, nama dan foto untuk ditinjau redaksi. Nama pada komentar yang disetujui ikut ditampilkan. Jumlah tayangan dihitung per berita.</p><p>Jika diaktifkan, layanan Google untuk analitik dan iklan dimuat setelah Anda mengizinkannya. Hapus pilihan di sini untuk mengatur ulang persetujuan pada kunjungan berikutnya.</p><button class='btn' data-reset-consent>Atur ulang persetujuan</button>" +
+        contact,
+    );
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("[data-reset-consent]")) {
+        localStorage.removeItem("mi.google");
+        location.reload();
+      }
+    });
+    const group = $(".footer-social");
+    group.setAttribute("aria-label", "Media sosial");
+    group.querySelectorAll("[data-social]").forEach((btn) => {
+      const key = btn.dataset.social,
+        url = cfg.social[key];
+      if (!url) return btn.remove();
+      btn.removeAttribute("data-social");
+      btn.removeAttribute("aria-haspopup");
+      btn.setAttribute("aria-label", key);
+      btn.onclick = () => window.open(url, "_blank", "noopener,noreferrer");
+    });
+    if (!group.childElementCount) group.remove();
+  }
+  function google() {
+    if (!cfg.online || (!cfg.ga && !cfg.publisher)) return;
+    const allow = localStorage.getItem("mi.google");
+    if (!allow) {
+      const bar = document.createElement("aside");
+      bar.className = "consentBar";
+      bar.innerHTML =
+        '<span>Izinkan Google memuat analitik dan iklan di perangkat ini?</span><button class="btn light" value="no">Tolak</button><button class="btn" value="yes">Izinkan</button>';
+      bar.onclick = (e) => {
+        if (!e.target.value) return;
+        localStorage.setItem("mi.google", e.target.value);
+        bar.remove();
+        if (e.target.value === "yes") location.reload();
+      };
+      document.body.append(bar);
+      return;
+    }
+    if (allow !== "yes") return;
+    const load = (src) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      s.crossOrigin = "anonymous";
+      document.head.append(s);
+    };
+    if (cfg.ga) {
+      window.dataLayer = window.dataLayer || [];
+      function tag() {
+        window.dataLayer.push(arguments);
+      }
+      tag("js", new Date());
+      tag("config", cfg.ga);
+      load("https://www.googletagmanager.com/gtag/js?id=" + cfg.ga);
+    }
+    if (cfg.publisher && $(".adsbygoogle")) {
+      load(
+        "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" +
+          cfg.publisher,
+      );
+      for (const slot of document.querySelectorAll(".adsbygoogle"))
+        (window.adsbygoogle = window.adsbygoogle || []).push({});
+    }
+  }
+  function setup() {
+    if ($(".site-footer")) {
+      footer();
+      google();
+    }
+    if ($("#printStory")) $("#printStory").onclick = () => window.print();
+    if ($("form[data-op=save]")) compose($("form[data-op=save]"));
+    if (user)
+      window.addEventListener("pageshow", (e) => {
+        if (e.persisted) location.reload();
+      });
+  }
+  return {
+    login,
+    password,
+    avatar,
+    panel,
+    reportFilters,
+    filters,
+    matches,
+    breaking,
+    period,
+    byline,
+    details,
+    inline,
+    paragraph,
+    thread,
+    editor,
+    setup,
+  };
+}
