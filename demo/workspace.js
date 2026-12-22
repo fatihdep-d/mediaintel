@@ -35,7 +35,7 @@ function createWorkspace({
   const match = (text, time) =>
     (!q.get("tanggal") || q.get("tanggal") === rangeDate(time)) &&
     text.toLowerCase().includes((q.get("q") || "").trim().toLowerCase());
-  const empty = '<div class="empty">Tidak ada data yang sesuai.</div>';
+  const empty = `<div class="empty"><h3>Belum ada data</h3>${[...q.values()].some(Boolean) ? '<p>Coba periode atau kata kunci lain.</p><a class="btn light" href="' + esc(location.pathname) + '">Reset filter</a>' : "<p>Data akan tampil setelah ada aktivitas.</p>"}</div>`;
   function log() {
     const rows = db.log.filter(
       (l) =>
@@ -126,7 +126,7 @@ function createWorkspace({
     );
   }
   function notices() {
-    return `<section class="panel"><div class="flex"><h3>Kabar redaksi</h3>${db.alerts.some((a) => !a.read) ? form("readAlerts", button("Tandai semua dibaca"), "actions") : ""}</div>${map(db.alerts, (a) => `<a class="deviceLine" href="${esc(a.url)}"><div>${a.read ? "" : '<b class="state green">Baru</b> '}${esc(a.text)}<br><small>${date(a.time)}</small></div></a>`) || "<p>Belum ada notifikasi.</p>"}</section>`;
+    return `<section class="panel"><div class="flex"><h3>Kabar redaksi</h3>${db.alerts.some((a) => !a.read) ? form("readAlerts", button("Tandai semua dibaca"), "actions") : ""}</div>${map(db.alerts, (a) => `<a class="deviceLine" href="${esc(a.url)}"><div>${a.read ? "" : '<b class="state green">Baru</b> '}${esc(a.text)}<br><small>${date(a.time)}</small></div></a>`) || "<p>Belum ada notifikasi. Informasi penugasan dan keputusan naskah akan tampil di sini.</p>"}</section>`;
   }
   const batch = () =>
     form(

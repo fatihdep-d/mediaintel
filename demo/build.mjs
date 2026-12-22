@@ -19,6 +19,7 @@ write(
     "newsroom.js",
     "operations.js",
     "workspace.js",
+    "layout.js",
     "discovery.js",
     "demo.js",
   ]

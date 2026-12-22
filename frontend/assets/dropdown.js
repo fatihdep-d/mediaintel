@@ -183,6 +183,8 @@
       close();
       sync();
       if (trigger.disabled) return;
+      // WebKit does not always focus a button after a pointer click.
+      trigger.focus({ preventScroll: true });
       opened = menu;
       query = "";
       trigger.setAttribute("aria-expanded", "true");

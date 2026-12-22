@@ -60,7 +60,10 @@ export function writing({ $, esc, toast, story }) {
       0,
       Math.round(((7 - tips.length - missing.length) * 100) / 7),
     );
-    checks.innerHTML = `<div><strong>Kelengkapan · ${score}%</strong><progress max="100" value="${score}" aria-label="Kelengkapan"></progress><span>${missing.length ? "Wajib dilengkapi · " + missing.join(", ") : "Syarat pengajuan terpenuhi"}</span>${tips.length ? "<small>Disarankan · " + tips.join(", ") + "</small>" : ""}</div><div><strong>Panduan SEO · ${4 - seo.length}/4</strong><progress max="4" value="${4 - seo.length}" aria-label="Saran SEO terpenuhi"></progress>${seo.map((v) => "<small>" + v + "</small>").join("") || "Semua saran terpenuhi."}</div>`;
+    checks.innerHTML = `<div><strong>Kelengkapan · ${score}%</strong><progress max="100" value="${score}" aria-label="Kelengkapan"></progress><span>${missing.length ? "Wajib dilengkapi · " + missing.join(", ") : "Syarat pengajuan terpenuhi"}</span>${tips.length ? "<small>Disarankan · " + tips.join(", ") + "</small>" : ""}</div>`;
+    $("#seoScore").textContent = `${4 - seo.length}/4`;
+    $("#seoHints").innerHTML =
+      `<div><strong>Panduan SEO · ${4 - seo.length}/4</strong><progress max="4" value="${4 - seo.length}" aria-label="Saran SEO terpenuhi"></progress>${seo.map((v) => "<small>" + v + "</small>").join("") || "Semua saran terpenuhi."}</div>`;
   }
   progress();
   for (const name of ["change", "input", "draftrestored"])

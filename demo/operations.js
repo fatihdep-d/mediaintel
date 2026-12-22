@@ -163,7 +163,7 @@ ${field("Diperbarui", "day", q.get("day"), 10, "date")}`;
       new Date(s.updated + 28800000).toISOString().slice(0, 10) ===
         q.get("day"));
   const reportFilters = () =>
-    `<form class="actions"><input aria-label="Cari laporan" name="q" placeholder="Nama, judul, lokasi, nomor" value="${esc(q.get("q"))}"><select name="status" aria-label="Status laporan">${option("", "Semua status")}${map(["Baru", "Diperiksa", "Ditugaskan", "Selesai", "Ditolak"], (v) => option(v, v, q.get("status")))}</select>${button("Filter")}</form>`;
+    `<form class="actions reportFilters"><input aria-label="Cari laporan" name="q" placeholder="Nama, judul, lokasi, nomor" value="${esc(q.get("q"))}"><select name="status" aria-label="Status laporan">${option("", "Semua status")}${map(["Baru", "Diperiksa", "Ditugaskan", "Selesai", "Ditolak"], (v) => option(v, v, q.get("status")))}</select>${button("Terapkan")}</form>`;
   function period() {
     const href = (val) => {
       const url = new URLSearchParams(q);
@@ -206,11 +206,14 @@ ${field("Diperbarui", "day", q.get("day"), 10, "date")}`;
     s
       ? `<section class="panel discussion"><h3>Diskusi internal</h3>${map(s.thread || [], (n) => `<p><small>${esc(n.by)} · ${date(n.time)}</small><br>${esc(n.text)}</p>`)}${form("thread", input("Pesan untuk tim", "message", 800) + button("Kirim catatan"), "form", s.id)}</section>`
       : "";
-  const editor = (s, editable) =>
+  const metadata = (s) =>
     field("Sumber informasi", "source", s?.source, 200) +
+    '<details class="seoPanel"><summary>SEO dan pratinjau pencarian <span id="seoScore"></span></summary><div class="seoFields">' +
     field("Slug berita", "slug", s?.slug, 100) +
     field("Deskripsi SEO", "seo", s?.seo, 160) +
-    `<div class="metaPreview"><small id="wordCount"></small><strong></strong><small id="metaPath"></small><span></span></div><p hidden id="otherEditor" role="status"></p>` +
+    '<div class="metaPreview"><small>Pratinjau pencarian</small><strong></strong><small id="metaPath"></small><span></span></div><div id="seoHints"></div></div></details>';
+  const editor = (editable) =>
+    '<p hidden id="otherEditor" role="status"></p><small id="wordCount"></small>' +
     (editable
       ? `<div class="formatTools">${map(["Tebal", "Miring", "Subjudul", "Kutipan", "Tautan", "Foto"], (t, i) => `<button type="button" data-mark="${i}">${t}</button>`)}</div><div hidden id="inlinePhotos">${map([...db.library, ...Object.entries(seed.photos).map(([k, title]) => ({ image: "/assets/" + k + ".jpg", title }))], (m) => `<button type="button" data-inline="${esc(m.image)}" title="${esc(m.title)}"><img src="${esc(m.image)}" alt="${esc(m.title || "Pilih foto")}" loading="lazy"></button>`)}</div>`
       : "");
@@ -221,10 +224,7 @@ ${field("Diperbarui", "day", q.get("day"), 10, "date")}`;
     function count() {
       const words = body.value.trim().split(/\s+/).filter(Boolean).length;
       $("#wordCount").textContent =
-        words +
-        " kata · " +
-        Math.ceil(words / 200) +
-        " menit baca · Pratinjau pencarian";
+        words + " kata · " + Math.ceil(words / 200) + " menit baca";
       $(".metaPreview strong").textContent = el.title.value || "Judul berita";
       $("#metaPath").textContent =
         location.host +
@@ -456,6 +456,7 @@ ${field("Diperbarui", "day", q.get("day"), 10, "date")}`;
     paragraph,
     thread,
     editor,
+    metadata,
     setup,
   };
 }
