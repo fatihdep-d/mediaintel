@@ -29,7 +29,8 @@ function createReader({
       );
     } catch {}
   }
-  function slot(name) {
+  function slot(name, position="after") {
+    if((cfg.positions?.[name]||"after")!==position)return "";
     if (
       !cfg.online ||
       !cfg.publisher ||

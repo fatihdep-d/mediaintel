@@ -56,5 +56,20 @@ test("only configured ad placements appear after launch", () => {
     assert.equal(reader.slot(name), "");
     cfg.ads[name] = "1234567890";
     assert.match(reader.slot(name), /data-ad-slot="1234567890"/);
+    cfg.positions = { [name]: "before" };
+    assert.equal(reader.slot(name), "");
+    assert.match(reader.slot(name, "before"), /data-ad-slot="1234567890"/);
   }
+});
+test("editor formatting survives public rendering without raw HTML or external images", () => {
+  for (const file of ["writing.js", "desk.css", "reports.js", "pdfmake.min.js", "vfs_fonts.js"])
+    assert.ok(files.includes(file));
+  const { block } = runInNewContext(
+    readFileSync("release/assets/markup.js", "utf8") + ";miMarkup",
+    {},
+  );
+  assert.match(block("## Berita"), /<h2>Berita<\/h2>/);
+  assert.match(block("* **Judul**"), /<li><strong>Judul<\/strong><\/li>/);
+  assert.match(block("![Foto](/assets/city.jpg)"), /<img /);
+  assert.doesNotMatch(block("<b>Judul</b> ![Foto](https://example.test/image.jpg)"), /<b>|<img /);
 });

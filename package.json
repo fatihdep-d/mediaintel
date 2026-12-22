@@ -1,5 +1,17 @@
 {
   "dependencies": {
-    "@netlify/blobs": "11.1.15"
+    "@netlify/blobs": "11.1.15",
+    "diff": "9.0.0",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4",
+    "markdown-it": "15.2.0",
+    "pdfmake": "0.2.23",
+    "prosemirror-commands": "1.7.3",
+    "prosemirror-history": "1.5.3",
+    "prosemirror-keymap": "1.2.3",
+    "prosemirror-markdown": "1.14.3",
+    "prosemirror-schema-list": "1.6.1",
+    "prosemirror-state": "1.4.4",
+    "prosemirror-view": "1.45.0"
   }
 }

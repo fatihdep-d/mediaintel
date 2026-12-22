@@ -6,7 +6,7 @@
 [functions]
   node_bundler = "esbuild"
   external_node_modules = ["@netlify/blobs"]
-  included_files = ["runtime-files/**", "backend/vendor/**", "backend/app/Services/**", "backend/edition.php"]
+  included_files = ["runtime-files/**", "backend/vendor/**", "backend/app/Services/**", "backend/edition.php", "backend/restore.php"]
 [build.environment]
   NODE_VERSION = "22"
   PHP_VERSION = "8.4"

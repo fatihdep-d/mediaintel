@@ -14,7 +14,14 @@ for (const file of ["edition.css", "enhancements.css"])
   cpSync("demo/" + file, "dist/" + file);
 write(
   "dist/demo.js",
-  ["reader.js", "newsroom.js", "operations.js", "discovery.js", "demo.js"]
+  [
+    "reader.js",
+    "newsroom.js",
+    "operations.js",
+    "workspace.js",
+    "discovery.js",
+    "demo.js",
+  ]
     .map((name) => read("demo/" + name, "utf8"))
     .join("\n;\n"),
 );
@@ -54,3 +61,20 @@ write(
       footerLinks,
     }),
 );
+import { build } from "esbuild";
+const options = {
+  outdir: "dist/assets",
+  bundle: true,
+  minify: true,
+  platform: "browser",
+  target: "es2020",
+  legalComments: "inline",
+};
+await build({ ...options, entryPoints: ["demo/markup.js"], format: "iife" });
+await build({
+  ...options,
+  entryPoints: ["demo/writing.js", "demo/reports.js"],
+  format: "esm",
+});
+for (const file of ["pdfmake.min.js", "vfs_fonts.js"])
+  cpSync("node_modules/pdfmake/build/" + file, "dist/assets/" + file);

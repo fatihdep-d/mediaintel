@@ -1,4 +1,5 @@
 import { execute, storage } from "../../server/store.mjs";
+import {randomBytes} from "node:crypto";
 import { readFileSync } from "node:fs";
 export const config = {
   path: "/*", preferStatic: true,
@@ -160,7 +161,11 @@ export default async function handler(request, context) {
         : Number(p.match(/^\/berita\/(\d+)(?:\/[a-z0-9-]+)?$/)?.[1] || 0);
     if (request.url.length > 4096 || (searchParams.get("q") || "").length > 180)
       return output("Kueri terlalu panjang", "text/plain", 400);
+    const visitorName=local?"mi_reader":"__Host-mi-reader";
+    const known=(request.headers.get("cookie")||"").split(/;\s*/).find(c=>c.startsWith(visitorName+'='))?.slice(visitorName.length+1);
+    const visitor=/^[a-f0-9]{32}$/.test(known)?known:randomBytes(16).toString("hex");
     const args = {
+      visitor,days:searchParams.get('hari'),interval:searchParams.get('grup'),
       device: deviceLabel(request.headers.get("user-agent") || ""),
       query: searchParams.get("q") || "",
       ip: context.ip || "local",
@@ -258,7 +263,9 @@ export default async function handler(request, context) {
           ? "google.com, " + publisher.slice(3) + ", DIRECT, f08c47fec0942fa0\n"
           : "# Belum ada penjual iklan aktif.\n",
       );
-    return page(db, origin, p, article, searchParams);
+    const response=page(db, origin, p, article, searchParams);
+    if(db.track && known!==visitor && response.ok)response.headers.set("Set-Cookie",visitorName+"="+visitor+"; Path=/; HttpOnly; SameSite=Lax; Max-Age=7776000"+(local?"":"; Secure"));
+    return response;
   } catch (error) {
     console.error(
       "Portal request failed",

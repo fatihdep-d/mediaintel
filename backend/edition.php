@@ -15,6 +15,12 @@ $db = new Capsule;
 $db->addConnection(['driver' => 'sqlite', 'database' => $argv[1]]);
 $db->setAsGlobal();
 $connection = $db->getConnection();
+if (isset($argv[2])) {
+    require __DIR__.'/restore.php';
+    restoreEditorialData($connection, $argv[2]);
+    echo json_encode(['ok' => true]);
+    exit;
+}
 $result = $connection->transaction(function () use ($input) {
     $service = new Edition($input);
     try {

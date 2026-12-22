@@ -1,0 +1,283 @@
+.board :is(.deskFilters, .batchForm),
+.reportActions {
+  gap: 12px;
+  align-items: end;
+  flex-wrap: wrap;
+}
+.board :is(.deskFilters, .batchForm) {
+  padding: 16px;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+}
+.board :is(.deskFilters, .batchForm) input:not([type="checkbox"]) {
+  min-height: 42px;
+  min-width: 0;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 8px 12px;
+  font: inherit;
+  max-width: 100%;
+}
+.board :is(.deskFilters, .batchForm) input[type="search"],
+.board .batchForm input[name="note"] {
+  flex: 1 1 160px;
+}
+.board .pickStory {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+  min-height: 40px;
+  font-weight: 600;
+  color: var(--link);
+}
+.pickStory input,
+.optIn input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--link);
+}
+.board .panel:has([data-select-story]:checked) {
+  border-color: var(--link);
+}
+.board summary,
+.restorePoint summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+.restorePoint {
+  border-top: 1px solid var(--rule);
+  padding: 7px 0;
+}
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 16px 0;
+}
+.figures div {
+  flex: 1 1 120px;
+  background: var(--pale);
+  padding: 14px;
+  border-radius: 10px;
+}
+.figures strong {
+  display: block;
+  color: var(--ink);
+  font-size: 28px;
+}
+.hitChart {
+  height: 130px;
+  display: flex;
+  align-items: end;
+  gap: clamp(1px, 0.3vw, 6px);
+  background: repeating-linear-gradient(
+    0deg,
+    var(--rule) 0 1px,
+    transparent 1px 32px
+  );
+  margin-bottom: 12px;
+}
+.hitChart span {
+  flex: 1;
+  background: var(--link);
+  border-radius: 4px 4px 0 0;
+}
+.hitChart span:is(:hover, :last-child) {
+  background: var(--red);
+}
+.statsTable > div {
+  max-height: 410px;
+  overflow: auto;
+}
+.statsTable table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.statsTable th {
+  position: sticky;
+  top: 0;
+  background: var(--pale);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.statsTable tr > * {
+  padding: 10px;
+  border-bottom: 1px solid var(--rule);
+}
+.statsTable tr > *:first-child {
+  min-width: 145px;
+  overflow-wrap: anywhere;
+}
+.statsTable tr > *:last-child {
+  text-align: right;
+}
+.statsTable tr:hover td {
+  background: var(--pale);
+}
+#writingChecks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+#writingChecks > div,
+.liveNote,
+.textDiff {
+  background: var(--pale);
+  padding: 16px;
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+#writingChecks small,
+#writingChecks progress {
+  display: block;
+  width: 100%;
+  accent-color: var(--link);
+  margin: 5px 0;
+}
+.textDiff {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 12px 0;
+}
+.textDiff ins {
+  background: #caf3d9;
+  color: #144327;
+}
+.textDiff del {
+  background: #f8d2d7;
+  color: #812331;
+}
+.ProseMirror {
+  position: relative;
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  overflow-wrap: anywhere;
+  min-height: 300px;
+  max-height: 60vh;
+  overflow: auto;
+  line-height: 1.65;
+  padding: 18px 20px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 18px;
+  outline-color: var(--link);
+}
+.ProseMirror :is(p, blockquote, h2) {
+  margin: 0 0 12px;
+}
+.ProseMirror img,
+.copy img {
+  max-width: 100%;
+  height: auto;
+}
+.ProseMirror blockquote {
+  border-left: 4px solid var(--red);
+  padding-left: 16px;
+}
+.ProseMirror a {
+  color: var(--link);
+  text-decoration: underline;
+}
+.ProseMirror-selectednode {
+  outline: 2px solid var(--link);
+}
+:is(.ProseMirror, .copy) :is(ul, ol) {
+  padding-left: 24px;
+}
+.paper textarea[hidden],
+.formatTools button[hidden],
+#proof [hidden] {
+  display: none !important;
+}
+.sheet.proof {
+  width: min(1000px, 96vw);
+  max-width: 96vw;
+}
+#proof article {
+  max-width: 860px;
+  margin-inline: auto;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+#proof[data-mode="tablet"] article {
+  max-width: 700px;
+}
+#proof[data-mode="mobile"] article {
+  max-width: 390px;
+}
+#proof[data-mode="mobile"] article h1 {
+  font-size: 27px;
+}
+#proof[data-mode="mobile"] .copy {
+  font-size: 17px;
+}
+#proof .proofButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@media (max-width: 760px) {
+  #writingChecks {
+    grid-template-columns: 1fr;
+  }
+  .board .reportActions,
+  .board .reportActions .actions {
+    width: 100%;
+  }
+  .board .reportActions button[data-export] {
+    flex: 1 1 42%;
+  }
+  .board .statsTable tr > * {
+    padding: 9px 6px;
+    font-size: 14px;
+  }
+  .figures {
+    gap: 8px;
+  }
+  .figures div {
+    padding: 12px;
+  }
+  .deskFilters input,
+  .batchForm input:not([type="checkbox"]) {
+    font-size: 16px;
+    width: 100%;
+  }
+  #proof .proofButtons button {
+    flex: 1 1 28%;
+  }
+}
+.board .actions label.pickStory {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.board .actions label.pickStory input {
+  width: 18px;
+  flex: none;
+  margin: 0;
+}
+.board .deadline.late {
+  color: var(--red);
+  font-weight: 700;
+}
+@media (max-width: 760px) {
+  .board .reportActions form .btn,
+  .board .batchForm .btn {
+    width: 100%;
+  }
+  .board .reportActions {
+    gap: 0;
+  }
+}

@@ -86,13 +86,10 @@ function createOperations({
 ${map(["logo", "favicon"], (k) => `<label>Ganti ${k} (opsional)<input type="file" accept="image/png,image/webp,image/jpeg" name="${k}"></label>`)}
 <h3>Kontak dan media sosial</h3>${field("Email redaksi", "contact", cfg.contact, 128, "email")}${field("Email kerja sama", "partner", cfg.partner, 128, "email")}
 ${map(["Instagram", "Facebook", "X", "YouTube", "TikTok"], (k) => field(k, k, cfg.social[k], 240, "url", 'placeholder="https://"'))}
-<h3>Penerbitan</h3><label>Berita mendesak<select name="breaking">${option(0, "Nonaktif", cfg.breaking)}${map(
-            db.stories.filter((s) => s.hasLive),
-            (s) => option(s.id, s.live?.title || s.title, cfg.breaking),
-          )}</select></label>
+<h3>Identitas perusahaan</h3>${field("Nama perusahaan", "company", cfg.company, 120)}${field("Penanggung jawab", "publisherName", cfg.publisherName, 100)}${field("Alamat kantor", "address", cfg.address, 240)}${field("Telepon kantor", "telephone", cfg.telephone, 45, "tel")}<label>Profil perusahaan<textarea rows="4" maxlength="800" name="about">${esc(cfg.about)}</textarea></label><h3>Penerbitan</h3>
 ${checked("online", "Buka portal untuk publik", cfg.online)}
 <small>Mode publik menghapus contoh dari tampilan, membuka laporan dan komentar, serta mengizinkan pengindeksan. Isi email redaksi dan terbitkan setidaknya satu berita asli dahulu. Naskah yang sudah terbit tetap dapat dibaca melalui tautan pratinjau.</small>
-${button("Simpan perubahan")}`,
+${button("Simpan perubahan", "", "btn", "Simpan pengaturan dan status publik portal?")}`,
         );
       case "iklan":
         return wrap(
@@ -106,51 +103,49 @@ ${map(
     ["article", "Artikel"],
   ],
   ([key, title]) =>
-    `<div class="panel">${checked("on-" + key, title, cfg.ads[key])}${field("ID unit iklan", key, cfg.ads[key], 16, "text", 'inputmode="numeric"')}</div>`,
+    `<div class="panel">${checked("on-" + key, title, cfg.ads[key])}<label>Posisi<select name="pos-${key}">${map(["before", "after"], (v, i) => option(v, ["Sebelum ", "Sesudah "][i] + { "home-banner": "topik populer", article: "isi berita", sidebar: "rekomendasi berita" }[key], cfg.positions?.[key] || "after"))}</select></label>${field("ID unit iklan", key, cfg.units?.[key] || cfg.ads[key], 16, "text", 'inputmode="numeric"')}</div>`,
 )}
-<h3>Google Analytics</h3>${field("ID pengukuran", "ga", cfg.ga, 32, "text", 'placeholder="G-…"')}${button("Simpan konfigurasi")}`,
+<h3>Google Analytics</h3>${field("ID pengukuran", "ga", cfg.ga, 32, "text", 'placeholder="G-…"')}${button("Simpan konfigurasi", "", "btn", "Terapkan pengaturan iklan dan analitik?")}`,
         );
       case "akun": {
         const first = db.mustSecure;
         const devices = db.devices || [];
-        const revoke = (key, label) => form("revoke",
-          '<input type="hidden" name="device" value="' + key + '">' +
-          button(label, "", "btn light", "Keluarkan perangkat ini dari akun?"), "actions");
-        return wrap("account",
-          `<h3>${esc(user.login)} · Keamanan akun</h3>
-          ${first ? "<p>Gunakan kata sandi baru dan verifikasi dua langkah untuk membuka ruang redaksi. Sesi persiapan berlaku 15 menit.</p>" : ""}
-          ${input("Nama tampilan", "name", 60, user.name)}${field("Bio penulis", "bio", user.bio, 250)}
-          ${first ? "" : file.replace("Foto pendukung", "Foto profil")}
-          ${field("Kata sandi saat ini", "current", "", 72, "password", 'required autocomplete="current-password"')}
-          ${password(first ? "Kata sandi baru · minimal 12 karakter" : "Ganti kata sandi (opsional)", first)}
-          ${db.setup ? '<p>Tambahkan akun berbasis waktu di aplikasi autentikator. Masukkan kunci ini secara manual, lalu ketik enam angka dari aplikasi.</p><code class="secretKey">'+esc(db.setup)+'</code>' : '<p>Masukkan kode baru dari autentikator. Jika baru masuk, tunggu kode berikutnya.</p>'}
-          ${code.replace("jika aktif", "").replace('name="code"', 'name="code" required')}
-          <small>Menyimpan akun akan mengeluarkan perangkat lain.</small>
-          <div class="actions">${first ? button("Ganti sandi dan aktifkan verifikasi", "enable") : button("Simpan akun", "update") + button("Buat kode pemulihan baru","recovery","btn light","Ganti kode pemulihan sebelumnya?")}</div>
-          ${!first && !db.canRecover ? "<p>Anda belum memiliki kode pemulihan. Buat satu dan simpan secara pribadi.</p>" : ""}`) +
-          (!devices.length ? "" : `<section class="panel"><h2>Perangkat masuk (${devices.length})</h2>
-          ${map(devices, d => `<div class="deviceLine"><div><strong>${esc(d.device)}</strong><br><small>Masuk ${date(d.created)} · Berakhir ${date(d.expires)}</small></div>${d.current ? '<b>Perangkat ini</b>' : revoke(d.id, "Keluarkan")}</div>`)}
-          ${devices.length>1 ? revoke("others","Keluarkan semua perangkat lain") : ""}</section>`);
-      }
-      case "aktivitas":
-        return (
-          map(
-            db.log,
-            (item) =>
-              `<div class="panel"><strong>${esc(item.event)} ${item.object ? "#" + item.object : ""}</strong><br><small>${esc(item.by)} · ${date(item.time)}</small></div>`,
-          ) || "<p>Belum ada aktivitas.</p>"
-        );
-      case "media":
+        const revoke = (key, label) =>
+          form(
+            "revoke",
+            '<input type="hidden" name="device" value="' +
+              key +
+              '">' +
+              button(
+                label,
+                "",
+                "btn light",
+                "Keluarkan perangkat ini dari akun?",
+              ),
+            "actions",
+          );
         return (
           wrap(
-            "media",
-            input("Nama foto", "title", 160) +
-              field("Kredit foto", "credit", "", 90) +
-              file.replace(" (opsional)", "") +
-              button("Unggah foto"),
+            "account",
+            `<h3>${esc(user.login)} · Keamanan akun</h3>
+          ${first ? "<p>Gunakan kata sandi baru dan verifikasi dua langkah untuk membuka ruang redaksi. Sesi persiapan berlaku 15 menit.</p>" : ""}
+          ${input("Nama tampilan", "name", 60, user.name)}${field("Bio penulis", "bio", user.bio, 250)}
+          ${first || user.rights?.upload === false ? "" : file.replace("Foto pendukung", "Foto profil")}
+          ${field("Kata sandi saat ini", "current", "", 72, "password", 'required autocomplete="current-password"')}
+          ${password(first ? "Kata sandi baru · minimal 12 karakter" : "Ganti kata sandi (opsional)", first)}
+          ${db.setup ? '<p>Tambahkan akun berbasis waktu di aplikasi autentikator. Masukkan kunci ini secara manual, lalu ketik enam angka dari aplikasi.</p><code class="secretKey">' + esc(db.setup) + "</code>" : "<p>Masukkan kode baru dari autentikator. Jika baru masuk, tunggu kode berikutnya.</p>"}
+          ${code.replace("jika aktif", "").replace('name="code"', 'name="code" required')}
+          <small>Menyimpan akun akan mengeluarkan perangkat lain.</small>
+          <div class="actions">${first ? button("Ganti sandi dan aktifkan verifikasi", "enable") : button("Simpan akun", "update") + button("Buat kode pemulihan baru", "recovery", "btn light", "Ganti kode pemulihan sebelumnya?")}</div>
+          ${!first && !db.canRecover ? "<p>Anda belum memiliki kode pemulihan. Buat satu dan simpan secara pribadi.</p>" : ""}`,
           ) +
-          `<div class="library">${map(db.library, (m) => `<figure class="panel"><img src="${esc(m.image)}" loading="lazy" alt=""><figcaption>${esc(m.title || "Foto tim")}<br><small>${esc(m.credit)} · ${date(m.time)}</small></figcaption></figure>`)}</div>`
+          (!devices.length
+            ? ""
+            : `<section class="panel"><h2>Perangkat masuk (${devices.length})</h2>
+          ${map(devices, (d) => `<div class="deviceLine"><div><strong>${esc(d.device)}</strong><br><small>Masuk ${date(d.created)} · Berakhir ${date(d.expires)}</small></div>${d.current ? "<b>Perangkat ini</b>" : revoke(d.id, "Keluarkan")}</div>`)}
+          ${devices.length > 1 ? revoke("others", "Keluarkan semua perangkat lain") : ""}</section>`)
         );
+      }
     }
   }
   function filters() {
@@ -187,7 +182,7 @@ ${field("Diperbarui", "day", q.get("day"), 10, "date")}`;
   function breaking() {
     const s = find(published, cfg.breaking);
     return s
-      ? `<a class="flash" href="${link(s)}"><b>Berita mendesak</b>${esc(s.title)}</a>`
+      ? `<a class="flash" href="${link(s)}"><b>${esc(cfg.flash?.label || "Berita mendesak")}</b>${esc(s.title)}</a>`
       : "";
   }
   function byline(s) {
@@ -196,19 +191,7 @@ ${field("Diperbarui", "day", q.get("day"), 10, "date")}`;
   }
   const details = (s) =>
     `<div class="storyEnd">${s.source ? `<strong>Sumber · ${esc(s.source)}</strong>` : ""}<button type="button" id="printStory">Cetak berita</button>${cfg.contact ? `<a href="mailto:${esc(cfg.contact)}?subject=${encodeURIComponent("Koreksi " + s.title)}&amp;body=${encodeURIComponent(location.origin + link(s))}">Laporkan kekeliruan</a>` : ""}</div>`;
-  function inline(t) {
-    return esc(t)
-      .replace(
-        /\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*/g,
-        (_, label, url, bold, italic) =>
-          url
-            ? `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`
-            : bold
-              ? `<strong>${bold}</strong>`
-              : `<em>${italic}</em>`,
-      )
-      .replace(/\n/g, "<br>");
-  }
+  const inline = (t) => miMarkup.inline(t);
   function paragraph(t) {
     const m = t
       .trim()
@@ -217,11 +200,7 @@ ${field("Diperbarui", "day", q.get("day"), 10, "date")}`;
       );
     if (m)
       return `<figure><img loading="lazy" src="${m[2]}" alt="${esc(m[1])}"><figcaption>${esc(m[1])}</figcaption></figure>`;
-    return t.startsWith("## ")
-      ? `<h2>${inline(t.slice(3))}</h2>`
-      : t.startsWith("> ")
-        ? `<blockquote>${inline(t.slice(2))}</blockquote>`
-        : `<p>${inline(t)}</p>`;
+    return miMarkup.block(t);
   }
   const thread = (s) =>
     s
@@ -260,7 +239,7 @@ ${field("Diperbarui", "day", q.get("day"), 10, "date")}`;
       $(".metaPreview span").textContent = (
         el.seo.value ||
         el.summary.value ||
-        body.value
+        body.value.replace(/!\[.*?\]\(.*?\)|[*_#>]/g, "")
       ).slice(0, 160);
     }
     count();
@@ -361,7 +340,9 @@ ${field("Diperbarui", "day", q.get("day"), 10, "date")}`;
       "contact",
       (contact + partner ||
         "<p>Kontak resmi akan tersedia saat portal diluncurkan.</p>") +
-        (cfg.online || user ? '<a class="btn" href="/lapor">Lapor kejadian</a>' : ""),
+        (cfg.online || user
+          ? '<a class="btn" href="/lapor">Lapor kejadian</a>'
+          : ""),
     );
     info(
       "ads",
@@ -384,7 +365,10 @@ ${field("Diperbarui", "day", q.get("day"), 10, "date")}`;
         location.reload();
       }
     });
-    if(!cfg.online && !db.uid) document.querySelectorAll('.site-footer a[href="/lapor"]').forEach(a=>a.remove());
+    if (!cfg.online && !db.uid)
+      document
+        .querySelectorAll('.site-footer a[href="/lapor"]')
+        .forEach((a) => a.remove());
     const group = $(".footer-social");
     group.setAttribute("aria-label", "Media sosial");
     group.querySelectorAll("[data-social]").forEach((btn) => {

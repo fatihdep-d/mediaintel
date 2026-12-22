@@ -21,6 +21,14 @@ function createDesk({
   const theme = `<button type="button" class="square switchMode" data-theme aria-label="Ganti tema">${icon("moon")}</button>`;
   function notifications() {
     const links = [];
+    const unread = (db.alerts || []).filter((a) => !a.read);
+    if (unread.length)
+      links.push(
+        '<a href="/ruang/notifikasi">' +
+          icon("bell") +
+          unread.length +
+          " pembaruan baru · Buka notifikasi</a>",
+      );
     for (const s of own) {
       if (s.status !== (admin ? "Tinjauan" : "Revisi")) continue;
       links.push(
@@ -71,10 +79,12 @@ function createDesk({
       days = new Date(
         Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0),
       ).getUTCDate();
-    const items = own.flatMap(s => [
-      ...(s.live ? [s.live] : []),
-      ...(s.status === "Terjadwal" ? [s] : []),
-    ]).filter(
+    const items = own
+      .flatMap((s) => [
+        ...(s.live ? [s.live] : []),
+        ...(s.status === "Terjadwal" ? [s] : []),
+      ])
+      .filter(
         (s) =>
           s.time &&
           ["Terjadwal", "Terbit"].includes(s.status) &&
@@ -156,7 +166,7 @@ function createDesk({
   }
   function versions(s, editable) {
     if (!s?.versions?.length) return "";
-    return `<details class="versions"><summary>Riwayat revisi (${s.versions.length})</summary>${map(s.versions, (v, i) => `<section><small>${date(v.time)} · ${esc(db.users.find((u) => u.id === v.by)?.name)} · ${esc(v.status)}</small><h3>${esc(v.values.title)}</h3>${v.note ? "<p>" + esc(v.note) + "</p>" : ""}<details><summary>Lihat naskah</summary><p>${esc(v.values.body)}</p></details>${editable ? `<button type="button" class="light" data-restore="${i}">Pulihkan teks</button>` : ""}</section>`)}</details>`;
+    return `<details class="versions"><summary>Riwayat revisi (${s.versions.length})</summary>${map(s.versions, (v, i) => `<section><small>${date(v.time)} · ${esc(db.users.find((u) => u.id === v.by)?.name)} · ${esc(v.status)}</small><h3>${esc(v.values.title)}</h3>${v.note ? "<p>" + esc(v.note) + "</p>" : ""}<button type="button" class="light" data-diff="${i}">Bandingkan dengan editor</button><div class="textDiff" hidden></div><details><summary>Lihat naskah</summary><p>${esc(v.values.body)}</p></details>${editable ? `<button type="button" class="light" data-restore="${i}">Pulihkan teks</button>` : ""}</section>`)}</details>`;
   }
   let upload = "",
     committed = false,
@@ -186,44 +196,61 @@ function createDesk({
   function finish(clear = true) {
     committed = true;
     clearTimeout(timer);
-    try { if (clear && backupKey) localStorage.removeItem(backupKey); } catch {}
+    try {
+      if (clear && backupKey) localStorage.removeItem(backupKey);
+    } catch {}
   }
   function setup() {
     const prefix = user && "mi.live.draft." + user.id + ".";
     const snapshots = () => {
       try {
-        return Object.keys(localStorage).filter(k => k.startsWith(prefix)).flatMap(key => {
-          try {
-            const entry = JSON.parse(localStorage.getItem(key));
-            if (!entry?.values || !entry.time) return [];
-            const scope = key.slice(prefix.length).split(".")[0];
-            const story = Number(scope) || 0;
-            if (story && !own.some(s => s.id === story)) return [];
-            return [{key, scope, story, ...entry}];
-          } catch { return []; }
-        }).sort((a,b) => b.time - a.time);
-      } catch { return []; }
+        return Object.keys(localStorage)
+          .filter((k) => k.startsWith(prefix))
+          .flatMap((key) => {
+            try {
+              const entry = JSON.parse(localStorage.getItem(key));
+              if (!entry?.values || !entry.time) return [];
+              const scope = key.slice(prefix.length).split(".")[0];
+              const story = Number(scope) || 0;
+              if (story && !own.some((s) => s.id === story)) return [];
+              return [{ key, scope, story, ...entry }];
+            } catch {
+              return [];
+            }
+          })
+          .sort((a, b) => b.time - a.time);
+      } catch {
+        return [];
+      }
     };
     const directory = $("#backups");
     if (directory && prefix) {
       const render = () => {
         const entries = snapshots();
         directory.hidden = !entries.length;
-        directory.innerHTML = '<summary>Cadangan di perangkat ini ('+entries.length+')</summary>' +
-          map(entries, (entry,i) => {
-            const params = new URLSearchParams({pulihkan:entry.key.slice(prefix.length)});
-            if (entry.story) params.set("id",entry.story);
+        directory.innerHTML =
+          "<summary>Cadangan di perangkat ini (" +
+          entries.length +
+          ")</summary>" +
+          map(entries, (entry, i) => {
+            const params = new URLSearchParams({
+              pulihkan: entry.key.slice(prefix.length),
+            });
+            if (entry.story) params.set("id", entry.story);
             const report = entry.report || Number(entry.scope.split("-")[1]);
-            if (report) params.set("laporan",report);
+            if (report) params.set("laporan", report);
             return `<div class="deviceLine"><div><strong>${esc(entry.values.title || "Tanpa judul")}</strong><br><small>${date(entry.time)} · ${esc(entry.key.slice(-8))}</small></div>
               <a class="btn light" href="/ruang/tulis/?${esc(params)}">Pulihkan</a>
               <button type="button" data-remove="${i}">Hapus</button></div>`;
           });
-        directory.querySelectorAll("[data-remove]").forEach(btn=>btn.onclick=()=>
-          ask("Hapus cadangan ini dari perangkat?",()=>{
-            localStorage.removeItem(entries[+btn.dataset.remove].key);
-            render();
-          }));
+        directory.querySelectorAll("[data-remove]").forEach(
+          (btn) =>
+            (btn.onclick = () =>
+              ask("Hapus cadangan ini dari perangkat?", () => {
+                localStorage.removeItem(entries[+btn.dataset.remove].key);
+                render();
+              })),
+        );
       };
       render();
       window.addEventListener("storage", render);
@@ -256,18 +283,26 @@ function createDesk({
     const report = Number(q.get("laporan")) || 0;
     const scope = String(s?.id || "new-" + report);
     const selected = q.get("pulihkan") || q.get("draf");
-    const prior = selected && snapshots().find(b=>b.scope===scope && b.key===prefix+selected);
+    const prior =
+      selected &&
+      snapshots().find((b) => b.scope === scope && b.key === prefix + selected);
     // A normal reload retains its key. Duplicated tabs get independent slots.
-    const reload = performance.getEntriesByType("navigation")[0]?.type === "reload";
-    const slot = reload && prior && !q.has("pulihkan") && (!s || s.updated === prior.updated)
-      ? selected : scope + "." + crypto.randomUUID();
+    const reload =
+      performance.getEntriesByType("navigation")[0]?.type === "reload";
+    const slot =
+      reload &&
+      prior &&
+      !q.has("pulihkan") &&
+      (!s || s.updated === prior.updated)
+        ? selected
+        : scope + "." + crypto.randomUUID();
     backupKey = prefix + slot;
     const url = new URL(location.href);
     url.searchParams.delete("pulihkan");
     // Do not lose the recovery link if the page closes before the first write.
     if (!prior) {
       url.searchParams.set("draf", slot);
-      history.replaceState(null,"",url);
+      history.replaceState(null, "", url);
     }
     const refresh = () => {
       const image = cover(form);
@@ -295,19 +330,29 @@ function createDesk({
       };
       for (const name of fields) if (e[name]) values[name] = e[name].value;
       try {
-        const snapshot = {values, report, version: s?.version, upload, time: Date.now(), updated: s?.updated};
+        const snapshot = {
+          values,
+          report,
+          version: s?.version,
+          upload,
+          time: Date.now(),
+          updated: s?.updated,
+        };
         let textOnly = false;
         try {
           localStorage.setItem(backupKey, JSON.stringify(snapshot));
         } catch (error) {
           if (!upload) throw error;
           textOnly = true;
-          localStorage.setItem(backupKey, JSON.stringify({...snapshot,upload:"",textOnly}));
+          localStorage.setItem(
+            backupKey,
+            JSON.stringify({ ...snapshot, upload: "", textOnly }),
+          );
         }
         dirty = false;
         if (url.searchParams.get("draf") !== slot) {
-          url.searchParams.set("draf",slot);
-          history.replaceState(null,"",url);
+          url.searchParams.set("draf", slot);
+          history.replaceState(null, "", url);
         }
         $("#discardBackup").hidden = false;
         delete status.dataset.error;
@@ -317,7 +362,9 @@ function createDesk({
             timeZone: "Asia/Makassar",
           }) +
           " WITA";
-        if (textOnly) status.textContent += " · Foto tidak muat, pilih ulang saat memulihkan.";
+        if (textOnly)
+          status.textContent +=
+            " · Foto tidak muat, pilih ulang saat memulihkan.";
       } catch {
         status.dataset.error = "true";
         status.textContent = "Penyimpanan penuh. Simpan draf sebelum keluar.";
@@ -348,10 +395,13 @@ function createDesk({
         gallery.forEach(
           (input) => (input.checked = values.gallery?.includes(input.value)),
         );
+      e.body.dispatchEvent(new Event("draftrestored", { bubbles: true }));
       // Restoring a snapshot sets values directly, without the usual input events.
       form
         .querySelectorAll("select")
-        .forEach((select) => select.dispatchEvent(new Event("change")));
+        .forEach((select) =>
+          select.dispatchEvent(new Event("change", { bubbles: true })),
+        );
       refresh();
     };
     const original = Object.fromEntries(new FormData(form));
@@ -364,38 +414,46 @@ function createDesk({
       upload = "";
       form.reset();
       restore(original);
-      $("#preview").hidden = true;
-      $("#fileName").textContent = "Belum ada foto";
+      if ($("#preview")) $("#preview").hidden = true;
+      if ($("#fileName")) $("#fileName").textContent = "Belum ada foto";
       discard.hidden = true;
       status.textContent = "Cadangan tab ini dibuang";
     }
     function restoreBackup(entry) {
-      upload = entry.upload || "";
-      e.foto.value = "";
+      upload = e.foto ? entry.upload || "" : "";
+      if (e.foto) e.foto.value = "";
       if (upload) {
-        $("#fileName").textContent = "Foto dipulihkan";
+        if ($("#fileName")) $("#fileName").textContent = "Foto dipulihkan";
         $("#preview").src = upload;
         $("#preview").hidden = false;
       }
       restore(entry.values);
       update();
       backup();
-      if (!dirty) status.textContent = "Cadangan dipulihkan · " + date(entry.time) + (entry.textOnly?" · Pilih foto kembali.":"");
+      if (!dirty)
+        status.textContent =
+          "Cadangan dipulihkan · " +
+          date(entry.time) +
+          (entry.textOnly ? " · Pilih foto kembali." : "");
     }
-    discard.onclick = () => ask("Buang cadangan tab ini dan kembali ke naskah awal?",reset);
+    discard.onclick = () =>
+      ask("Buang cadangan tab ini dan kembali ke naskah awal?", reset);
     if (prior) {
       if (s && s.updated !== prior.updated) {
-        status.textContent = "Versi server telah berubah. Periksa teks sebelum menyimpan.";
+        status.textContent =
+          "Versi server telah berubah. Periksa teks sebelum menyimpan.";
         const restoreOld = document.createElement("button");
         restoreOld.type = "button";
         restoreOld.textContent = "Pulihkan cadangan lama";
         status.after(restoreOld);
-        restoreOld.onclick = () => ask("Ganti isi editor dengan salinan lama?",()=>{
-          restoreBackup(prior);
-          restoreOld.remove();
-        });
+        restoreOld.onclick = () =>
+          ask("Ganti isi editor dengan salinan lama?", () => {
+            restoreBackup(prior);
+            restoreOld.remove();
+          });
       } else restoreBackup(prior);
-    } else if (selected) status.textContent = "Cadangan tidak ditemukan di perangkat ini.";
+    } else if (selected)
+      status.textContent = "Cadangan tidak ditemukan di perangkat ini.";
     refresh();
     document.querySelectorAll("[data-restore]").forEach(
       (btn) =>
@@ -414,9 +472,9 @@ function createDesk({
       const input = event.target;
       if (input.name === "cover") {
         upload = "";
-        e.foto.value = "";
-        $("#preview").hidden = true;
-        $("#fileName").textContent = "Belum ada foto";
+        if (e.foto) e.foto.value = "";
+        if ($("#preview")) $("#preview").hidden = true;
+        if ($("#fileName")) $("#fileName").textContent = "Belum ada foto";
       }
       if (
         input.name === "gallery" &&
