@@ -272,6 +272,10 @@ function createDesk({
         gallery.forEach(
           (input) => (input.checked = values.gallery?.includes(input.value)),
         );
+      // Restoring a snapshot sets values directly, without the usual input events.
+      form
+        .querySelectorAll("select")
+        .forEach((select) => select.dispatchEvent(new Event("change")));
       refresh();
     };
     const original = Object.fromEntries(new FormData(form));

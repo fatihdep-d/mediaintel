@@ -1,0 +1,241 @@
+/* Shared select-only combobox for the portal and newsroom. */
+button.choiceTrigger[role="combobox"],
+.actions button.choiceTrigger[role="combobox"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  min-height: 46px;
+  padding: 9px 13px;
+  border: 1px solid #bdcbe0;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 1px 3px #102b5407;
+  font-size: 16px;
+  font-weight: 560;
+  line-height: 1.35;
+  text-align: left;
+  scroll-margin-block: 90px 145px;
+  transition:
+    background-color 0.18s,
+    border-color 0.18s,
+    box-shadow 0.18s;
+}
+.dark button.choiceTrigger[role="combobox"] {
+  border-color: #435673;
+}
+.actions > button.choiceTrigger[role="combobox"],
+.filters .tools > button.choiceTrigger {
+  width: clamp(180px, 16vw, 228px);
+}
+.actions:has(.choiceTrigger) {
+  align-items: center;
+}
+.actions:has(.choiceTrigger) > input,
+.actions:has(.choiceTrigger) > .btn,
+.filters .tools:has(.choiceTrigger) > .btn {
+  min-height: 46px;
+}
+.actions label:has(.choiceTrigger) {
+  width: clamp(175px, 20vw, 260px);
+  min-width: 0;
+  max-width: 100%;
+}
+.choiceTrigger span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.choiceTrigger svg,
+.choiceList svg {
+  flex: none;
+  height: 18px;
+  width: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--link);
+}
+.choiceTrigger svg:last-child {
+  margin-left: auto;
+  color: var(--text);
+  transition:
+    transform 0.26s var(--ease),
+    color 0.18s;
+}
+.choiceTrigger[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+  color: var(--link);
+}
+button.choiceTrigger[role="combobox"]:is(
+    [aria-expanded="true"],
+    :focus-visible
+  ) {
+  border-color: var(--link);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--link) 13%, transparent);
+}
+button.choiceTrigger:disabled {
+  opacity: 0.72;
+  cursor: default;
+}
+.choiceTrigger:disabled svg:last-child {
+  visibility: hidden;
+}
+.choiceList {
+  position: fixed;
+  z-index: 120;
+  padding: 5px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  box-shadow:
+    0 14px 34px -8px #081f4933,
+    0 3px 9px #0e2c5210;
+  border-radius: 13px;
+  scrollbar-width: thin;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 500;
+  transform-origin: top center;
+  --offset: -6px;
+  transition:
+    opacity 0.16s ease,
+    transform 0.22s var(--ease),
+    visibility 0s;
+}
+.dark .choiceList {
+  border-color: #40516b;
+  box-shadow: 0 14px 34px #02091873;
+}
+.choiceList[data-side="top"] {
+  transform-origin: bottom center;
+  --offset: 6px;
+}
+.choiceList[aria-hidden="true"] {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transform: translateY(var(--offset)) scale(0.985);
+  transition:
+    opacity 0.13s ease,
+    transform 0.14s ease,
+    visibility 0s 0.14s;
+}
+.choiceList [role="option"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition:
+    background-color 0.13s,
+    color 0.13s;
+}
+.choiceList [role="option"] svg {
+  margin-left: auto;
+  visibility: hidden;
+  stroke-width: 2.4;
+}
+.choiceList [aria-selected="true"] {
+  color: var(--link);
+  font-weight: 700;
+  background: var(--tint, #eef5ff);
+}
+.choiceList [aria-selected="true"] svg {
+  visibility: visible;
+}
+.choiceList [aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+}
+.choiceList .is-current[aria-selected="false"] {
+  background: var(--pale);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.choiceList [data-tone]::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: #8495b0;
+}
+.choiceList [data-tone="all"]::before {
+  background: transparent;
+  border: 2px solid var(--link);
+  box-sizing: border-box;
+}
+.choiceList [data-tone="green"]::before {
+  background: #11a477;
+}
+.choiceList [data-tone="amber"]::before {
+  background: #eda214;
+}
+.choiceList [data-tone="orange"]::before {
+  background: #f57a2c;
+}
+.choiceList [data-tone="blue"]::before {
+  background: #4584ef;
+}
+.choiceList [data-tone="red"]::before {
+  background: #e64459;
+}
+@media (hover: hover) {
+  button.choiceTrigger[role="combobox"]:not(:disabled):hover {
+    border-color: var(--link);
+    color: var(--ink);
+    background: var(--bg);
+  }
+  .choiceList [role="option"]:not([aria-disabled="true"]):hover {
+    background: var(--tint, #eef5ff);
+    color: var(--link);
+  }
+}
+@media (max-width: 600px) {
+  .actions:has(> .choiceTrigger) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 9px;
+  }
+  .actions:has(> .choiceTrigger) > input:not([type="hidden"]) {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+  .actions > button.choiceTrigger[role="combobox"],
+  .filters .tools > button.choiceTrigger,
+  .actions label:has(.choiceTrigger) {
+    width: 100%;
+  }
+  .actions:has(label .choiceTrigger) > .btn {
+    width: 100%;
+  }
+  .choiceList [role="option"] {
+    min-height: 47px;
+  }
+  button.choiceTrigger[role="combobox"],
+  .actions button.choiceTrigger[role="combobox"] {
+    gap: 8px;
+    padding-inline: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .choiceList,
+  .choiceList[aria-hidden="true"],
+  .choiceList [role="option"],
+  .choiceTrigger svg:last-child,
+  button.choiceTrigger[role="combobox"],
+  .actions button.choiceTrigger[role="combobox"] {
+    transition: none;
+  }
+}
