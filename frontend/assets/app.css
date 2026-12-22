@@ -85,7 +85,7 @@ p{color:var(--text);margin:10px 0 18px;overflow-wrap:anywhere}b,.badge{font-size
 .dark .logo small, footer .logo small { color: #c1d6f5 }
 .today{border-right:1px solid var(--rule);padding-right:20px;margin-right:5px}
 header nav{background:var(--navy);color:white}
-.nav{gap:4px;min-height:54px}
+.nav{position:relative;gap:4px;min-height:54px}
 .nav button,.nav>a,.links a{
  display:flex;align-items:center;justify-content:center;flex:none;position:relative;
  min-width:44px;min-height:44px;color:white
@@ -116,17 +116,15 @@ header nav{background:var(--navy);color:white}
 @media(max-width:565px){.links{--visible:4}}
 @media(max-width:475px){.links{--visible:3}}
 @media(max-width:385px){.links{--visible:2}}
-.nav :is(a,button)::after{
- content:"";position:absolute;bottom:1px;left:50%;width:min(60%,68px);height:3px;
- background:#ff5368;border-radius:2px;pointer-events:none;
- transform:translateX(-50%) scaleX(0);transition:transform .2s var(--ease)
+.navLine{
+ position:absolute;left:0;top:calc(50% + 18px);height:3px;pointer-events:none;
+ background:#ff5368;border-radius:2px;opacity:0
 }
-.nav .links a.active::after,.nav :is(a,button):focus-visible::after{
- transform:translateX(-50%) scaleX(1)
+.navLine.moving{
+ transition:transform .38s cubic-bezier(.22,1,.36,1),width .3s var(--ease),opacity .15s ease
 }
 @media(hover:hover){
  .nav :is(a,button):hover{color:white}
- .nav :is(a,button):hover::after{transform:translateX(-50%) scaleX(1)}
 }
 .drawer,.search{padding-block:var(--header-space);gap:var(--header-gap)}
 .drawer a{font-weight:650;color:var(--link);padding:7px 15px;background:var(--pale);border-radius:6px}
@@ -439,6 +437,6 @@ html:has(.footer-info[open]) {overflow: hidden}
 
 @media(prefers-reduced-motion:reduce){
  header *,header *:before,footer *,.main *,.main *:before,header *:after{transition:none!important}
- .nav :is(a,button)::after{transition:none}
+ .navLine.moving{transition:none}
  .slide:hover img,.row:has(a:hover) img,.pick:hover img,.mast .btn:hover,.main .btn:hover{transform:none}
 }

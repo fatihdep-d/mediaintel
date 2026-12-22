@@ -14,9 +14,56 @@ one('[data-theme]')?.addEventListener('click',()=>{
 const channels = one('header .links, .dock .links')
 if (channels) {
  const active = channels.querySelector('.active')
- if (active && active.offsetLeft + active.offsetWidth > channels.clientWidth) {
-  channels.scrollLeft = active.offsetLeft
+ // One marker for the whole navbar. Keep its last target across gaps between links.
+ const nav = channels.closest('.nav')
+ const line = document.createElement('span')
+ line.className = 'navLine'
+ line.setAttribute('aria-hidden', 'true')
+ nav.append(line)
+ let target = active
+ function place(item, animate = true) {
+  target = item
+  line.classList.toggle('moving', animate)
+  if (!item) {
+   line.style.opacity = '0'
+   return
+  }
+  const rect = item.getBoundingClientRect()
+  const bar = nav.getBoundingClientRect()
+  const bounds = channels.contains(item) ? channels.getBoundingClientRect() : bar
+  const center = rect.left + rect.width / 2
+  const half = Math.min(rect.width * .3, 34)
+  // Clip the line to the visible part of the horizontally scrolling channel list.
+  const left = Math.max(bounds.left, center - half)
+  const right = Math.min(bounds.right, center + half)
+  line.style.opacity = right > left ? '1' : '0'
+  if (right <= left) return
+  line.style.width = (right - left) + 'px'
+  line.style.transform = 'translate3d(' + (left - bar.left) + 'px,0,0)'
  }
+ nav.addEventListener('pointerover', e => {
+  const item = e.target.closest('a,button')
+  if (e.pointerType !== 'touch' && item && item !== target) place(item)
+ })
+ nav.addEventListener('pointerleave', () => place(active))
+ nav.addEventListener('focusin', e => {
+  if (e.target.matches(':focus-visible')) place(e.target)
+ })
+ nav.addEventListener('focusout', e => {
+  if (!nav.contains(e.relatedTarget)) place(active)
+ })
+ const realign = () => place(target, false)
+ function fitActive() {
+  if (active && (active.offsetLeft < channels.scrollLeft ||
+      active.offsetLeft + active.offsetWidth > channels.scrollLeft + channels.clientWidth)) {
+   channels.scrollLeft = active.offsetLeft - (channels.clientWidth - active.offsetWidth) / 2
+  }
+  realign()
+ }
+ channels.addEventListener('scroll', realign, {passive:true})
+ new ResizeObserver(fitActive).observe(channels)
+ document.fonts.ready.then(fitActive)
+ fitActive()
 }
 all('[data-toggle]').forEach(el=>el.onclick=()=>{
  const box=document.getElementById(el.dataset.toggle)
