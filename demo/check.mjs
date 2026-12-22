@@ -19,7 +19,29 @@ test("public assets and server shell", () => {
   for (const name of Object.keys(seed.photos)) {
     assert.ok(files.includes(name + ".jpg"));
     assert.ok(files.includes(name + ".webp"));
+    assert.ok(files.includes(name + ".thumb.webp"));
   }
+});
+test("calendar shows original publication and a separately scheduled revision", () => {
+  const { createDesk } = runInNewContext(
+    readFileSync("demo/newsroom.js", "utf8")+";({createDesk})", {});
+  const now = Date.UTC(2026, 2, 12, 6);
+  const live = {id:1001,title:"Versi tayang",time:now,status:"Terbit"};
+  const draft = {id:1001,live,status:"Draf",title:"Revisi",time:null};
+  const desk = createDesk({own:[draft], now, icon:String, esc:String, badgeState:String,
+    date:String, q:new URLSearchParams(), map:(list,fn)=>list.map(fn).join("")});
+  assert.match(desk.calendar(),/Versi tayang/);
+  assert.doesNotMatch(desk.calendar(),/Revisi/);
+  draft.status="Terjadwal";
+  draft.time=now+86400000;
+  assert.match(desk.calendar(),/Versi tayang.*Revisi/);
+});
+test("topics follow the edition and related results favor shared keywords", () => {
+  const {discovery}=runInNewContext(readFileSync("demo/discovery.js","utf8")+";({discovery})",{});
+  const published=["Festival literasi", "Berita olahraga", "Festival literasi sekolah"].map((title,id)=>({id,title,channel:1,time:id}));
+  const feed=discovery({db:{channels:["Daerah"],users:[]}, published,cfg:{},q:new URLSearchParams()});
+  assert.ok(feed.topics.includes("Festival"));
+  assert.equal(feed.related(published[0])[0].id,2);
 });
 test("only configured ad placements appear after launch", () => {
   for (const name of ["home-banner", "sidebar", "article"]) {

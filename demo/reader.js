@@ -12,11 +12,11 @@ function createReader({
   const shareable = (s) => !!s;
   const optimized = (src) =>
     src?.startsWith("/assets/") ? src.replace(/\.jpg$/, ".webp") : src;
-  const readIds = () =>
-    (localStorage.getItem("mi.recent") || "")
-      .split(",")
-      .map(Number)
-      .filter(Boolean);
+  const readIds = () => {
+    try {
+      return (localStorage.getItem("mi.recent") || "").split(",").map(Number).filter(Boolean);
+    } catch { return []; }
+  };
   const recent = () =>
     readIds()
       .map((id) => published.find((s) => s.id === id))
@@ -42,7 +42,7 @@ function createReader({
   const position = (s) =>
     `object-position:${Number(s.x ?? 50)}% ${Number(s.y ?? 50)}%`;
   const picture = (s, priority = false) =>
-    `<img src="${esc(optimized(s.image))}" style="${position(s)}" alt="" decoding="async" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'}>`;
+    `<img src="${esc(optimized(s.image))}" ${!priority && s.image?.startsWith("/assets/") ? `srcset="${esc(s.image.replace(/\.jpg$/, ".thumb.webp"))} 480w, ${esc(optimized(s.image))} 1024w" sizes="(max-width:600px) 94vw, (max-width:850px) 60vw, 400px"` : ""} style="${position(s)}" alt="" decoding="async" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'}>`;
   function gallery(s) {
     const items = [
       {

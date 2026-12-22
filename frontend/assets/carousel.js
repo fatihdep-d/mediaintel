@@ -10,32 +10,20 @@ document.querySelectorAll('.slides').forEach(root => {
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const wrap = i => (i + slides.length) % slides.length
   let index = 0, timer, drag, suppressClick = false
-  let hovering = false, visible = true, paused = false
-  const interval = 5500
-  const pause = root.querySelector('[data-pause]')
+  let hovering = false, visible = true
+  const interval = 2500
   const meter = root.querySelector('.slideClock')?.animate(
     [{transform: 'scaleX(0)'}, {transform: 'scaleX(1)'}],
     {duration: interval, fill: 'both'}
   )
   let remaining = interval, since
-  if (pause) {
-    root.querySelector('[data-next]').onclick = () => move(1)
-    root.querySelector('[data-prev]').onclick = () => move(-1)
-    pause.onclick = () => {
-      paused = !paused
-      pause.textContent = paused ? '▶' : 'Ⅱ'
-      pause.setAttribute('aria-label', paused ? 'Putar otomatis' : 'Jeda pergeseran')
-      schedule()
-    }
-  }
 
   function schedule() {
     clearTimeout(timer)
     if (since != null) remaining = Math.max(0, remaining - (performance.now() - since))
     since = null
     meter?.pause()
-    if (pause) pause.hidden = motion.matches
-    if (!motion.matches && !paused && !hovering && visible && !document.hidden && !drag &&
+    if (!motion.matches && !hovering && visible && !document.hidden && !drag &&
         !root.querySelector(':focus-visible') && !document.querySelector('dialog[open]')) {
       since = performance.now()
       meter?.play()
@@ -44,8 +32,6 @@ document.querySelectorAll('.slides').forEach(root => {
   }
 
   function settle() {
-    const counter = root.querySelector('output')
-    if (counter) counter.textContent = [index + 1, slides.length].map(n => String(n).padStart(2, '0')).join(' / ')
     slides.forEach((slide, i) => {
       slide.getAnimations().forEach(a => a.cancel())
       slide.style.removeProperty('transform')
@@ -88,7 +74,7 @@ document.querySelectorAll('.slides').forEach(root => {
   root.addEventListener('dragstart', e => e.preventDefault())
   root.addEventListener('pointerdown', e => {
     // The outgoing slide is inert, so a drag mid-transition can start on the root.
-    if (!e.isPrimary || e.button !== 0 || e.target.closest('button,.slideControls')) return
+    if (!e.isPrimary || e.button !== 0 || e.target.closest('button,.dots')) return
     suppressClick = false
     settle()
     drag = {id:e.pointerId, x:e.clientX, y:e.clientY, offset:0}

@@ -4,7 +4,7 @@ Gunakan cabang `demo-netlifys`. Situs [MediaIntelektual](https://mediaintelektua
 
 ## Peluncuran
 
-1. Buka [/admin/](https://mediaintelektual-demo.netlify.app/admin/) atau [/redaksi/](https://mediaintelektual-demo.netlify.app/redaksi/). Gunakan jendela terpisah untuk dua peran. Segera ganti kata sandi awal melalui Akun. Simpan kunci autentikator di pengelola kata sandi pribadi lalu aktifkan verifikasi dua langkah. Setiap penyimpanan akun mencabut sesi perangkat lain. Sesi berlaku delapan jam.
+1. Buka [/admin/](https://mediaintelektual-demo.netlify.app/admin/) atau [/redaksi/](https://mediaintelektual-demo.netlify.app/redaksi/). Gunakan browser terpisah untuk dua peran. Sesi lama berakhir saat migrasi keamanan pertama. Masuk dengan sandi saat ini. Dalam 15 menit, ganti sandi, masukkan kunci yang ditampilkan ke aplikasi autentikator berbasis waktu, lalu verifikasi enam angka. Jika 2FA sudah aktif, gunakan kode berikutnya. Simpan kode pemulihan sekali pakai di tempat pribadi. Akses kerja baru terbuka setelah verifikasi selesai.
 2. Di Tim redaksi, buat akun masing-masing penulis. Perbarui bio, nama dan foto melalui Akun. Isi kontak resmi, tautan sosial dan identitas visual lewat Pengaturan. Tinjau informasi redaksi, privasi dan hak jawab sebelum membuka kiriman.
 3. Siapkan berita dengan foto berizin, sumber, kredit dan deskripsi. Redaksi mengajukan naskah ke Admin. Admin memeriksa dan menerbitkan atau menjadwalkan dalam WITA. Menyimpan revisi sebagai draf mempertahankan versi yang tayang. Arsip mengeluarkannya dari portal. Gunakan perangkat pribadi karena cadangan teks tersimpan di browser sampai disimpan atau keluar.
 4. Setelah ada berita asli dan email redaksi, aktifkan **Buka portal untuk publik** di Pengaturan. Ini menyembunyikan edisi contoh, membuka komentar dan laporan, mengaktifkan sitemap dan mengizinkan pengindeksan. Uji pembaca tanpa login, halaman artikel, pengiriman dan moderasi.
@@ -30,6 +30,12 @@ Bootstrap dijalankan sekali saja untuk instalasi lokal baru. Berkas akses di `.r
 Pada situs Netlify yang sudah berjalan, biarkan `MI_INITIALIZE` kosong. Hanya untuk situs baru dengan store kosong, build pertama dari mesin tepercaya dapat memakai `MI_INITIALIZE=1` untuk menyertakan hash awal di bundel fungsi privat. Buka portal, cek login, lalu build dan deploy ulang tanpa flag ini. Kredensial dan basis data tidak boleh masuk Git atau folder publik.
 
 ## Operasi dan cadangan
+
+- Akun menampilkan perangkat, waktu masuk dan akhir sesi dalam WITA. Keluarkan satu perangkat atau semua perangkat lain. Penyimpanan akun mencabut sesi lain. Sesi kerja berlaku delapan jam.
+- Lupa kata sandi membutuhkan nama pengguna, kode pemulihan dan kode autentikator aktif. Setelah reset, seluruh sesi dicabut. Masuk lagi dengan kode berikutnya dan buat kode pemulihan pengganti di Akun. Belum ada email pemulihan. Jika autentikator juga hilang, perlu verifikasi pemilik oleh pengelola di luar portal.
+- Dashboard dan Berita menampilkan cadangan di perangkat ini. Pulihkan draf sesuai judul dan waktu WITA. Setiap tab menulis salinan terpisah. Penyimpanan manual membersihkan salinan tab itu. Keluar menghapus cadangan akun tersebut di browser. Simpan pekerjaan penting ke server sebelum keluar.
+- Statistik Terbit menghitung versi yang masih tayang. Draf dan Terjadwal mencatat naskah kerja, termasuk revisi artikel yang sudah tayang. Angka tersebut bisa bertumpang tindih. Kalender mempertahankan tanggal tayang asli dan menampilkan jadwal revisi secara terpisah.
+- Periksa aturan pembatasan trafik di log deploy Netlify. Fungsi portal membatasi 120 permintaan per menit per IP dan domain. Pembatasan aplikasi selama 10 menit berlaku untuk masuk, pemulihan dan kiriman. Periksa dampaknya pada jaringan bersama sebelum meningkatkan trafik.
 
 - Basis data SQLite di store privat `mediaintel-editorial-v1` bernama `newsroom.sqlite`. Setiap penulisan memeriksa versi objek. Foto disimpan terpisah. Jadwal diperiksa saat ada permintaan dan oleh fungsi `clock` setiap lima menit. Periksa log fungsi.
 - Sekitar pukul 01.00 WITA, fungsi menyalin basis data ke `backup-N.sqlite` berdasarkan tanggal UTC 1–31. Salinan dengan nomor sama akan ditimpa pada siklus berikutnya. Cadangan ini berada di layanan yang sama. Ekspor berkala seluruh store termasuk berkas foto ke tempat privat terpisah.

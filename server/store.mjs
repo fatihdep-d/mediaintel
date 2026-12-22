@@ -7,6 +7,9 @@ import os from "node:os";
 import path from "node:path";
 
 const local = process.env.MI_LOCAL === "1";
+const gdFlags = local && process.platform === "win32" &&
+  !execFileSync("php", ["-m"], {encoding: "utf8"}).split(/\r?\n/).includes("gd")
+  ? ["-d", "extension=gd"] : [];
 function run(data, db) {
   const executable = local ? "php" : path.join(os.tmpdir(), "mi-php-8423");
   if (!local && !fs.existsSync(executable))
@@ -18,7 +21,8 @@ function run(data, db) {
   return JSON.parse(
     execFileSync(
       executable,
-      ["-d", "display_errors=stderr", "backend/edition.php", db],
+      [...gdFlags,
+        "-d", "display_errors=stderr", "backend/edition.php", db],
       {
         input: JSON.stringify(data),
         maxBuffer: 12000000,

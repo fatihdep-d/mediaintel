@@ -9,6 +9,8 @@ use RuntimeException;
 
 class Edition
 {
+    use StaffSecurity;
+
     private array $actors;
 
     private array $config;
@@ -87,6 +89,7 @@ class Edition
             $this->put('config', 1, ['tag' => 'Portal Berita Indonesia', 'online' => false, 'contact' => '', 'partner' => '', 'ga' => '', 'publisher' => '', 'breaking' => 0, 'social' => [], 'ads' => []]);
             $this->put('channels', 1, ['Daerah', 'Nasional', 'Ekobis', 'Hukum', 'Sulawesi', 'Olahraga', 'Pendidikan', 'Politik', 'Cek Fakta']);
         }
+        $this->migrateSessions();
         $this->config = $this->get('config', 1);
         $this->channels = $this->get('channels', 1);
         $this->actors = array_column($this->all('staff'), null, 'id');
@@ -97,6 +100,8 @@ class Edition
         }
         foreach ($this->all('stories') as $s) {
             if ($s['status'] === 'Terjadwal' && $s['time'] <= $this->now) {
+                $s['time'] = $this->get('live', $s['id'])['time'] ?? $s['time'];
+                $s['updated'] = $this->now;
                 $s['status'] = 'Terbit';
                 $s['version']++;
                 $this->put('stories', $s['id'], $s);
@@ -131,7 +136,9 @@ class Edition
 
     private function password(array $d): string
     {
-        return password_hash($this->text($d, 'password', 72, 12), PASSWORD_BCRYPT, ['cost' => 12]);
+        $pass = $this->text($d, 'password', 72, 12);
+        $this->require(strlen($pass) <= 72 && !str_contains($pass, "\0"), 'Kata sandi maksimal 72 byte.', 422);
+        return password_hash($pass, PASSWORD_BCRYPT, ['cost' => 12]);
     }
 
     private function otp(array &$member, array $d): void
@@ -142,24 +149,27 @@ class Edition
         $stamp = (new Google2FA)->verifyKeyNewer($member['otp'], $this->text($d, 'code', 6), $member['lastOtp'] ?? 0, 1);
         $this->require((bool) $stamp, 'Masukkan kode autentikasi yang masih berlaku.', 401);
         $member['lastOtp'] = $stamp;
-        $this->put('staff', $member['id'], $member);
+        $stored = $this->actors[$member['id']];
+        if (!empty($stored['otp'])) {
+            $stored['lastOtp'] = $stamp;
+            $this->put('staff', $member['id'], $stored);
+        }
     }
 
     private function login(array $d): array
     {
-        $this->limit('login', 15);
+        $this->limit('login', 8);
         $name = strtolower($this->text($d, 'login', 60, 1));
-        $member = collect($this->actors)->firstWhere('login', $name);
+        $member = collect($this->actors)->first(fn ($u) => $u['login'] === $name);
         $ok = password_verify($this->text($d, 'password', 72), $member['password'] ?? $this->actors[1]['password']);
         $this->require($member && $member['active'] && $ok && $member['role'] === ($d['role'] ?? ''), 'Periksa akun, peran dan kata sandi.', 401);
         $this->otp($member, $d);
-        $token = bin2hex(random_bytes(32));
         DB::table('sessions')->where('expires', '<=', time())->orWhere('token', $this->session)->delete();
-        DB::table('sessions')->insert(['token' => hash('sha256', $token), 'actor' => $member['id'], 'created' => time(), 'expires' => time() + 28800]);
+        $token = $this->newSession($member);
         $this->user = $member;
         $this->log('Masuk', $member['id']);
 
-        return ['cookie' => $token, 'target' => '/ruang/'];
+        return ['cookie' => $token, 'target' => $this->enrolled($member) ? '/ruang/' : '/ruang/akun/'];
     }
 
     private function publicStory(array $s): array
@@ -302,13 +312,21 @@ class Edition
         $op = $this->text($d, 'op', 24, 1);
         $id = (int) ($d['id'] ?? 0);
         $action = $this->text($d, 'action', 30);
+        if ($op === 'reset') {
+            return $this->resetPassword($d);
+        }
         if ($op === 'login') {
             return $this->login($d);
         }
         if ($op === 'comment' || $op === 'report') {
-            $this->require($this->config['online'] || $this->user, 'Kiriman publik dibuka saat portal diluncurkan.', 403);
-            $this->limit('submission', 8);
-            $item = ['id' => $this->nextId(), 'name' => $this->text($d, 'name', 60, 1), 'time' => $this->now, 'body' => $this->text($d, 'body', $op === 'report' ? 4000 : 1000, $op === 'report' ? 15 : 3)];
+            $this->require($this->config['online'] || $this->enrolled($this->user), 'Kiriman publik dibuka saat portal diluncurkan.', 403);
+            $this->limit('submission', 6);
+            $body = $this->text($d, 'body', $op === 'report' ? 4000 : 1000, $op === 'report' ? 15 : 3);
+            $this->require(empty($d['website']) && preg_match_all('~https?://|www\.~iu', $body) <= 2, 'Kiriman tidak diterima. Periksa tautan.', 422);
+            $normalized = mb_strtolower(preg_replace('/[\s\p{Cf}]+/u', '', $body));
+            $this->require(mb_strlen($normalized) >= 3, 'Isi pesan terlalu pendek.', 422);
+            $this->limit('duplicate-'.$op.'-'.($op === 'comment' ? $id : 0).'-'.$normalized, 1);
+            $item = ['id' => $this->nextId(), 'name' => $this->text($d, 'name', 60, 1), 'time' => $this->now, 'body' => $body];
             if ($op === 'comment') {
                 $this->require((bool) $this->get('live', $id), 'Berita tidak tersedia.', 404);
                 $this->put('comments', $item['id'], $item + ['story' => $id, 'approved' => false]);
@@ -327,6 +345,13 @@ class Edition
 
             return ['cookie' => '', 'target' => '/'];
         }
+        if ($op === 'account') {
+            return $this->account($d, $action);
+        }
+        $this->require($this->enrolled($u), 'Ganti kata sandi dan aktifkan autentikator melalui Akun dahulu.');
+        if ($op === 'revoke') {
+            return $this->revoke($d);
+        }
         if (in_array($op, ['save', 'status', 'thread'], true)) {
             return $this->article($d, $id, $action, $op);
         }
@@ -336,35 +361,6 @@ class Edition
             $this->log('Unggah foto', 0);
 
             return ['message' => 'Foto ditambahkan.'];
-        }
-        if ($op === 'account') {
-            $this->limit('account', 12);
-            $this->require(password_verify($this->text($d, 'current', 72), $u['password']), 'Kata sandi saat ini salah.');
-            $this->otp($u, $d);
-            if (! empty($d['password'])) {
-                $u['password'] = $this->password($d);
-            }
-            $u['name'] = $this->text($d, 'name', 60, 1);
-            $u['bio'] = $this->text($d, 'bio', 250);
-            if (! empty($d['image'])) {
-                $u['avatar'] = $this->saveImage($d, '', true);
-            }
-            if ($action === 'setup' && empty($u['otp'])) {
-                $u['pending'] = (new Google2FA)->generateSecretKey(32);
-            }
-            if ($action === 'enable' && ! empty($u['pending'])) {
-                $u['otp'] = $u['pending'];
-                unset($u['pending']);
-                $this->otp($u, $d);
-            }
-            if ($action === 'disable') {
-                unset($u['otp'],$u['lastOtp']);
-            }
-            DB::table('sessions')->where('actor', $u['id'])->where('token', '!=', $this->session)->delete();
-            $this->put('staff', $u['id'], $u);
-            $this->log('Keamanan akun', $u['id']);
-
-            return ['message' => 'Akun diperbarui. Sesi perangkat lain dicabut.'];
         }
         $this->require($u['role'] === 'admin');
         switch ($op) {
@@ -418,7 +414,12 @@ class Edition
                 }
                 foreach (['Instagram', 'Facebook', 'X', 'YouTube', 'TikTok'] as $key) {
                     $v = $this->text($d, $key, 240);
-                    $this->require(! $v || (str_starts_with($v, 'https://') && filter_var($v, FILTER_VALIDATE_URL)), 'Gunakan alamat HTTPS.', 422);
+                    $domains = ['Instagram'=>['instagram.com'], 'Facebook'=>['facebook.com','fb.com'],
+                        'X'=>['x.com','twitter.com'], 'YouTube'=>['youtube.com','youtu.be'], 'TikTok'=>['tiktok.com']];
+                    $host = strtolower((string) parse_url($v, PHP_URL_HOST));
+                    $official = collect($domains[$key])->contains(fn ($allowed) => $host === $allowed || str_ends_with($host, '.'.$allowed));
+                    $this->require(!$v || ($official && str_starts_with($v, 'https://') && !parse_url($v, PHP_URL_USER)
+                        && filter_var($v, FILTER_VALIDATE_URL)), 'Gunakan tautan HTTPS dari '.$key.'.', 422);
                     $settings['social'][$key] = $v;
                 }
                 foreach (['logo', 'favicon'] as $key) {
@@ -456,14 +457,21 @@ class Edition
     {
         $actor = $this->user;
         $private = str_starts_with($path, '/ruang') && $actor;
-        $admin = $private && $actor['role'] === 'admin';
+        $secured = $this->enrolled($actor);
+        $account = $private && $path === '/ruang/akun';
+        $admin = $private && $secured && $actor['role'] === 'admin';
         $live = $this->all('live');
         $items = $private ? array_values(array_filter($this->all('stories'), fn ($s) => $admin || $s['author'] === $actor['id'])) : $live;
+        if ($private && !$secured) {
+            $items = [];
+        }
+        $liveById = array_column($live, null, 'id');
         $sample = false;
         if (! $private && ! $this->config['online']) {
             $items = array_merge($items, json_decode(file_get_contents('runtime-files/samples.json'), true));
             $sample = true;
         }
+        $search = mb_strtolower(trim($this->input['query'] ?? ''));
         $ids = array_column($items, 'id');
         $current = collect($items)->firstWhere('id', $article);
         if ($current && ! $sample && ! $actor && $this->input['method'] === 'GET') {
@@ -492,11 +500,15 @@ class Edition
             $s['views'] = $counts[$sid] ?? 0;
             $s['week'] = $weekly[$sid] ?? 0;
             $s['today'] = $today[$sid] ?? 0;
-            $s['hasLive'] = in_array($sid, array_column($live, 'id'), true);
-            if ($private && (int) ($this->input['id'] ?? 0) !== $sid) {
-                unset($s['versions'],$s['thread']);
+            $s['hasLive'] = isset($liveById[$sid]);
+            if ($private && $s['hasLive']) {
+                $s['live'] = array_intersect_key($liveById[$sid], array_flip(['id','time','title','slug','channel','image','author','status']));
+            }
+            if ($search !== '') {
+                $s['matched'] = mb_strpos(mb_strtolower(implode(' ', [$s['title'], $s['body'], $s['summary'] ?? '', $s['headline'] ?? '', $this->channels[$s['channel']-1], $s['live']['title'] ?? ''])), $search) !== false;
             }
             if ($private && $sid !== (int) ($this->input['id'] ?? 0)) {
+                unset($s['versions'],$s['thread']);
                 $s['body'] = '';
             }
             if (! $private && $sid !== $article) {
@@ -506,7 +518,10 @@ class Edition
         unset($s);
         $users = [];
         foreach ($this->actors as $u) {
-            if (! $private && ! in_array($u['id'], array_merge(array_column($items, 'author'), array_column($items, 'editor')), true) && $u['id'] !== ($actor['id'] ?? 0)) {
+            if ($private && !$secured && $u['id'] !== $actor['id']) {
+                continue;
+            }
+            if (! $private && !($path === '/tim-redaksi' && $u['active']) && ! in_array($u['id'], array_merge(array_column($items, 'author'), array_column($items, 'editor')), true) && $u['id'] !== ($actor['id'] ?? 0)) {
                 continue;
             }
             $fields = ['id', 'name', 'bio', 'avatar', 'role', 'active'];
@@ -518,10 +533,13 @@ class Edition
         if ($sample) {
             $users[] = ['id' => 0, 'name' => 'Contoh redaksi', 'role' => 'redaksi', 'active' => false];
         }
-        $reports = $private ? array_values(array_filter($this->all('reports'), fn ($r) => $admin || ($r['assignee'] ?? 0) === $actor['id'])) : [];
+        $reports = $private && $secured ? array_values(array_filter($this->all('reports'), fn ($r) => $admin || ($r['assignee'] ?? 0) === $actor['id'])) : [];
         $comments = array_values(array_filter($this->all('comments'), fn ($c) => $admin || ($article && $c['approved'] && $c['story'] === $article && $current)));
 
-        return ['config' => $this->config, 'tag' => $this->config['tag'], 'channels' => $this->channels, 'traffic' => array_values($days), 'users' => $users, 'uid' => $actor['id'] ?? null, 'stories' => $items, 'comments' => $comments, 'reports' => $reports, 'library' => $private ? $this->all('library') : [], 'log' => $admin && $path === '/ruang/aktivitas' ? $this->all('log') : [], 'otp' => $private && ! empty($actor['otp']), 'setup' => $private && $path === '/ruang/akun' ? ($actor['pending'] ?? '') : '', 'sessionCount' => $private ? DB::table('sessions')->where('actor',$actor['id'])->where('expires','>',time())->count() : 0];
+        return ['config' => $this->config, 'tag' => $this->config['tag'], 'channels' => $this->channels, 'traffic' => array_values($days), 'users' => $users, 'uid' => $actor['id'] ?? null, 'stories' => $items, 'comments' => $comments, 'reports' => $reports, 'library' => $private && $secured ? $this->all('library') : [], 'log' => $admin && $path === '/ruang/aktivitas' ? $this->all('log') : [], 'otp' => $private && ! empty($actor['otp']), 'setup' => $account ? (DB::table('sessions')->where('token', $this->session)->value('pending') ?? '') : '',
+            'mustSecure' => $private && !$secured,
+            'devices' => $account && $secured ? $this->devices() : [],
+            'canRecover' => $account && !empty($actor['recovery'])];
     }
 
     public function fileAllowed(string $path): bool
@@ -541,7 +559,7 @@ class Edition
                 return true;
             }
         }
-        if (! $this->user) {
+        if (!$this->enrolled($this->user)) {
             return false;
         }
         if (in_array($path,array_column($this->all('library'),'image'),true)) {

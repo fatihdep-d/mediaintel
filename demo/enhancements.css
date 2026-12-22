@@ -731,3 +731,36 @@ summary {
 .dark .login .entryBar .demoKey {
   background: var(--bg);
 }
+.spamCheck {position:absolute!important;left:-10000px;width:1px;height:1px;overflow:hidden}
+.deviceLine,.authorInfo,.infoPage nav,.filters .tools {
+  display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;
+}
+.topicLine + .feed {margin-top:var(--section,32px)}
+.filters .tools .choiceTrigger,.filters .tools .choice {width:100%;max-width:100%}
+.deviceLine,.authorInfo {padding:18px 0;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+.deviceLine>div:first-child,.authorInfo>div {flex:1 1 190px;min-width:0}
+.authorInfo>img,.authorInfo .avatar {width:64px;height:64px;border-radius:50%}
+.authorInfo p {margin:5px 0}
+.infoPage {width:min(100%,810px);margin:auto;line-height:1.65;font-size:18px}
+.infoPage h2,.infoPage .period {margin:32px 0 16px}
+.infoPage nav:not(.period) {margin-top:40px;padding-top:22px;border-top:1px solid var(--rule)}
+.infoPage :is(p,nav:not(.period),.authorInfo) a,.recoveryBox summary,.removeRead,#backups summary {
+  color:var(--link);font-weight:650;cursor:pointer;text-decoration:underline;text-underline-offset:4px;
+}
+.infoPage .period {width:fit-content}
+.filters .tools {align-items:end;gap:12px;max-width:100%}
+.filters .tools label {font-size:14px;display:grid;gap:5px;max-width:100%}
+.filters .tools>a,.removeRead {min-height:42px;display:inline-flex;align-items:center}
+.recent .row {border-bottom:0;padding-bottom:0}
+.recent .removeRead {border-bottom:1px solid var(--rule);width:100%;justify-content:end}
+.secretKey {display:block;overflow-wrap:anywhere;padding:14px;background:var(--pale);margin-bottom:14px;user-select:all;font-size:16px}
+.recoveryBox {margin-block:20px}
+dialog.recoveryBox {margin:auto;max-width:min(92vw,520px);padding:26px}
+.footer-social a {display:inline-flex;color:inherit;align-items:center;justify-content:center;min-width:40px;min-height:40px}
+button:focus-visible,a:focus-visible,summary:focus-visible {outline:3px solid #4689ff;outline-offset:3px}
+@media(max-width:600px){
+ .filters .tools {width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .filters .tools label,.filters .tools .choice {grid-column:1/-1}
+ .infoPage {font-size:16px}
+ .deviceLine .actions {margin:0}
+}

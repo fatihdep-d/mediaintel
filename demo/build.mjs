@@ -14,7 +14,7 @@ for (const file of ["edition.css", "enhancements.css"])
   cpSync("demo/" + file, "dist/" + file);
 write(
   "dist/demo.js",
-  ["reader.js", "newsroom.js", "operations.js", "demo.js"]
+  ["reader.js", "newsroom.js", "operations.js", "discovery.js", "demo.js"]
     .map((name) => read("demo/" + name, "utf8"))
     .join("\n;\n"),
 );

@@ -78,12 +78,14 @@ one('[data-again]')?.addEventListener('click',()=>{
 const saves=()=>read('saved').split(',').filter(n=>/^\d+$/.test(n))
 function refresh(){
  const ids=saves()
- all('[data-saved]').forEach(a=>a.href='/?simpan='+ids.join(','))
+ all('[data-saved]').forEach(a=>a.href=one('#edition')?'/?simpan=1':'/?simpan='+ids.join(','))
  all('[data-save]').forEach(b=>{
  const on=ids.includes(b.dataset.save)
  b.classList.toggle('bookmarked',on)
  b.setAttribute('aria-pressed',String(on))
  b.title=on?'Hapus dari simpanan':'Simpan berita'
+ b.setAttribute('aria-label',b.title)
+ if(b.querySelector('span'))b.querySelector('span').textContent=on?'Tersimpan':'Simpan'
  })
 }
 all('[data-save]').forEach(b=>b.onclick=()=>{
@@ -93,6 +95,11 @@ all('[data-save]').forEach(b=>b.onclick=()=>{
  if(new URLSearchParams(location.search).has('simpan'))location.replace(one('[data-saved]').href)
 })
 refresh();window.addEventListener('pageshow',refresh)
+window.addEventListener('storage',e=>{
+ if(e.key!=='mi.saved'&&e.key!=='mi.recent')return
+ if(new URLSearchParams(location.search).has(e.key==='mi.saved'?'simpan':'riwayat'))location.reload()
+ else refresh()
+})
 let size=Math.max(16,Math.min(30,Number(read('textSize'))||20))
 if(one('#reading')){
  one('.copy').style.fontSize=size+'px'

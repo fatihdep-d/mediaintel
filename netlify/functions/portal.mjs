@@ -1,6 +1,21 @@
 import { execute, storage } from "../../server/store.mjs";
 import { readFileSync } from "node:fs";
-export const config = { path: "/*", preferStatic: true };
+export const config = {
+  path: "/*", preferStatic: true,
+  rateLimit: { windowLimit: 120, windowSize: 60, aggregateBy: ["ip", "domain"] },
+};
+const sections = {
+  "/tentang": "Tentang kami", "/kontak": "Kontak",
+  "/tim-redaksi": "Tim redaksi", "/privasi": "Kebijakan privasi",
+  "/koreksi": "Hak jawab dan koreksi", "/terpopuler": "Berita terpopuler",
+};
+function deviceLabel(ua) {
+  const browser = /Edg/i.test(ua) ? "Edge" : /Firefox|FxiOS/i.test(ua) ? "Firefox" :
+    /Chrome|CriOS/i.test(ua) ? "Chrome" : /Safari/i.test(ua) ? "Safari" : "Browser";
+  const os = /Android/i.test(ua) ? "Android" : /iPhone|iPad/i.test(ua) ? "iOS" :
+    /Windows/i.test(ua) ? "Windows" : /Macintosh/i.test(ua) ? "macOS" : /Linux/i.test(ua) ? "Linux" : "lain";
+  return browser + " · " + os;
+}
 const html = readFileSync("runtime-files/head.html", "utf8");
 const esc = (v) =>
   String(v ?? "")
@@ -17,6 +32,8 @@ const base = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "X-Robots-Tag": "noindex, nofollow",
   "X-Frame-Options": "DENY",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+  "Cross-Origin-Resource-Policy": "same-origin",
 };
 function output(data, type = "text/plain", status = 200, extra = {}) {
   return new Response(data, {
@@ -28,9 +45,11 @@ function page(db, origin, p, id, params) {
   const c = db.config;
   const privatePage = /^\/(ruang|admin|redaksi)(\/|$)/.test(p);
   const post = db.stories.find((s) => s.id === id);
+  const writer = /^\/penulis\/\d+$/.test(p) && db.users.find(u=>u.id === Number(p.split("/")[2]) && db.stories.some(s=>s.author===u.id));
+  const section = sections[p];
   const missing =
     (!["/", "/lapor", "/admin", "/redaksi"].includes(p) &&
-      !privatePage &&
+      !privatePage && !section && !writer &&
       !post) ||
     (params.has("kanal") &&
       params.get("kanal") &&
@@ -39,9 +58,9 @@ function page(db, origin, p, id, params) {
     c.online &&
     !privatePage &&
     !missing &&
-    !["simpan", "q", "riwayat"].some((k) => params.has(k));
+    !["simpan", "q", "riwayat", "tanggal", "periode", "page"].some((k) => params.has(k));
   const title =
-    post?.title ||
+    post?.title || writer?.name || section || (params.has("indeks") && !params.get("kanal") && "Indeks berita") ||
     db.channels[Number(params.get("kanal")) - 1] ||
     (missing
       ? "Halaman tidak ditemukan"
@@ -50,7 +69,7 @@ function page(db, origin, p, id, params) {
         : p === "/lapor"
           ? "Lapor kejadian"
           : "Berita Makassar dan Sulawesi Selatan");
-  const description = (post?.seo || post?.summary || post?.body || c.tag).slice(
+  const description = (post?.seo || post?.summary || post?.body || writer?.bio || (section && section+" · MediaIntelektual, Makassar dan Sulawesi Selatan") || c.tag).slice(
     0,
     160,
   );
@@ -60,9 +79,18 @@ function page(db, origin, p, id, params) {
       ? articleUrl(post)
       : p === "/" && params.get("kanal")
         ? "/?kanal=" + Number(params.get("kanal"))
-        : p);
-  const image = origin + (post?.image || c.logo || "/assets/mi-symbol.svg");
+        : p === "/" && params.has("indeks") ? "/?indeks=1" : p);
+  const image = origin + (post?.image || writer?.avatar || c.logo || "/assets/mi.svg");
   const profile = db.users.find((a) => a.id === post?.author);
+  const publisher = {"@type":"NewsMediaOrganization",name:"MediaIntelektual",url:origin + "/",logo:origin+(c.logo||"/assets/mi.svg"),sameAs:Object.values(c.social || {}).filter(Boolean)};
+  const schema = post ? {
+    "@type":"NewsArticle", headline:title, description, image:[image], publisher,
+    datePublished:new Date(post.time).toISOString(),
+    dateModified:new Date(Math.max(post.time,post.updated || 0)).toISOString(),
+    author:{"@type":"Person",name:profile?.name,url:origin+"/penulis/"+post.author},
+    mainEntityOfPage:canonical,articleSection:db.channels[post.channel-1],
+  } : writer ? {"@type":"ProfilePage",mainEntity:{"@type":"Person",name:writer.name,url:canonical,description:writer.bio}}
+    : {"@type":p==="/" && !params.size?"WebSite":"CollectionPage",name:title,url:canonical,publisher};
   const meta = `<title>${esc(title)} · MediaIntelektual</title>
  <meta name="description" content="${esc(description)}">
  <link rel="canonical" href="${esc(canonical)}">
@@ -73,7 +101,11 @@ function page(db, origin, p, id, params) {
  <meta property="og:image" content="${esc(image)}">
  <meta property="og:description" content="${esc(description)}">
  <meta name="twitter:card" content="summary_large_image">
- ${post ? `<script type="application/ld+json">${json({ "@context": "https://schema.org", "@type": "NewsArticle", headline: title, image: [image], datePublished: new Date(post.time).toISOString(), dateModified: new Date(Math.max(post.time, post.updated || 0)).toISOString(), author: [{ "@type": "Person", name: profile?.name }], mainEntityOfPage: canonical })}</script>` : ""}
+ <meta property="og:locale" content="id_ID">
+ <meta name="twitter:title" content="${esc(title)}">
+ <meta name="twitter:description" content="${esc(description)}">
+ <meta name="twitter:image" content="${esc(image)}">
+ ${!privatePage && !missing ? '<script type="application/ld+json">'+json({"@context":"https://schema.org",inLanguage:"id-ID",...schema})+'</script>' : ""}
  <script type="application/json" id="edition">${json(db)}</script>`;
   const fallback = privatePage
     ? "Ruang redaksi"
@@ -126,7 +158,11 @@ export default async function handler(request, context) {
       p === "/berita"
         ? Number(searchParams.get("id")) || 0
         : Number(p.match(/^\/berita\/(\d+)(?:\/[a-z0-9-]+)?$/)?.[1] || 0);
+    if (request.url.length > 4096 || (searchParams.get("q") || "").length > 180)
+      return output("Kueri terlalu panjang", "text/plain", 400);
     const args = {
+      device: deviceLabel(request.headers.get("user-agent") || ""),
+      query: searchParams.get("q") || "",
       ip: context.ip || "local",
       cookie,
       path: p,
@@ -141,11 +177,13 @@ export default async function handler(request, context) {
         p !== "/api" ||
         request.headers.get("origin") !== origin ||
         request.headers.get("x-mi-form") !== "1" ||
-        !request.headers.get("content-type")?.startsWith("application/json")
+        !/^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type") || "")
       )
         return output("Akses ditolak", "text/plain", 403);
+      if (Number(request.headers.get("content-length")) > 3800000)
+        return output("Terlalu besar", "text/plain", 413);
       const text = await request.text();
-      if (text.length > 3800000)
+      if (Buffer.byteLength(text) > 3800000)
         return output("Terlalu besar", "text/plain", 413);
       let data;
       try {
@@ -154,6 +192,10 @@ export default async function handler(request, context) {
         return output("JSON tidak valid", "text/plain", 400);
       }
       if (!data || typeof data !== "object" || Array.isArray(data))
+        return output("Formulir tidak valid", "text/plain", 400);
+      if (Object.keys(data).length > 48 || Object.entries(data).some(([key,value])=>
+        key === "gallery" ? !Array.isArray(value) || value.length > 4 || value.some(v=>typeof v!=="string" || v.length>64) :
+        !["string","number","boolean"].includes(typeof value)))
         return output("Formulir tidak valid", "text/plain", 400);
       const {
         cookie: token,
@@ -188,7 +230,12 @@ export default async function handler(request, context) {
     }
     if (p.startsWith("/assets/") || p.startsWith("/.netlify/"))
       return output("Tidak ditemukan", "text/plain", 404);
+    if (!["/", "/admin", "/redaksi", "/lapor", "/robots.txt", "/sitemap.xml", "/ads.txt"].includes(p) &&
+        !sections[p] && !article && !/^\/penulis\/\d+$/.test(p) && !/^\/ruang(?:\/[a-z]+(?:\/\d+)?)?$/.test(p))
+      return output("Halaman tidak ditemukan", "text/plain", 404);
     const { db } = await execute(args);
+    if (db.mustSecure && p !== "/ruang/akun")
+      return output("", "text/plain", 303, {Location:"/ruang/akun/"});
     const { online, publisher } = db.config;
     if (p === "/robots.txt")
       return output(
@@ -202,7 +249,7 @@ export default async function handler(request, context) {
     if (p === "/sitemap.xml")
       return output(
         "" +
-          `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${online ? ["/", ...db.stories.map(articleUrl)].map((href) => "<url><loc>" + esc(origin + href) + "</loc></url>").join("") : ""}</urlset>`,
+          `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${online ? ["/", "/?indeks=1", ...Object.keys(sections), ...db.channels.map((_,i)=>"/?kanal="+(i+1)), ...new Set(db.stories.map(s=>"/penulis/"+s.author)), ...db.stories.map(articleUrl)].map((href) => "<url><loc>" + esc(origin + href) + "</loc></url>").join("") : ""}</urlset>`,
         "application/xml",
       );
     if (p === "/ads.txt")
@@ -217,7 +264,7 @@ export default async function handler(request, context) {
       "Portal request failed",
       error.name,
       error.code || error.status || "",
-      error.stderr?.toString().slice(0, 160),
+      // Keep private request data out of logs.
     );
     return output(
       "Layanan sementara tidak tersedia. Silakan coba lagi.",

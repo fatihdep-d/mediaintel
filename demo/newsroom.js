@@ -71,8 +71,10 @@ function createDesk({
       days = new Date(
         Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0),
       ).getUTCDate();
-    const items = own
-      .filter(
+    const items = own.flatMap(s => [
+      ...(s.live ? [s.live] : []),
+      ...(s.status === "Terjadwal" ? [s] : []),
+    ]).filter(
         (s) =>
           s.time &&
           ["Terjadwal", "Terbit"].includes(s.status) &&
@@ -184,9 +186,48 @@ function createDesk({
   function finish(clear = true) {
     committed = true;
     clearTimeout(timer);
-    if (clear && backupKey) localStorage.removeItem(backupKey);
+    try { if (clear && backupKey) localStorage.removeItem(backupKey); } catch {}
   }
   function setup() {
+    const prefix = user && "mi.live.draft." + user.id + ".";
+    const snapshots = () => {
+      try {
+        return Object.keys(localStorage).filter(k => k.startsWith(prefix)).flatMap(key => {
+          try {
+            const entry = JSON.parse(localStorage.getItem(key));
+            if (!entry?.values || !entry.time) return [];
+            const scope = key.slice(prefix.length).split(".")[0];
+            const story = Number(scope) || 0;
+            if (story && !own.some(s => s.id === story)) return [];
+            return [{key, scope, story, ...entry}];
+          } catch { return []; }
+        }).sort((a,b) => b.time - a.time);
+      } catch { return []; }
+    };
+    const directory = $("#backups");
+    if (directory && prefix) {
+      const render = () => {
+        const entries = snapshots();
+        directory.hidden = !entries.length;
+        directory.innerHTML = '<summary>Cadangan di perangkat ini ('+entries.length+')</summary>' +
+          map(entries, (entry,i) => {
+            const params = new URLSearchParams({pulihkan:entry.key.slice(prefix.length)});
+            if (entry.story) params.set("id",entry.story);
+            const report = entry.report || Number(entry.scope.split("-")[1]);
+            if (report) params.set("laporan",report);
+            return `<div class="deviceLine"><div><strong>${esc(entry.values.title || "Tanpa judul")}</strong><br><small>${date(entry.time)} · ${esc(entry.key.slice(-8))}</small></div>
+              <a class="btn light" href="/ruang/tulis/?${esc(params)}">Pulihkan</a>
+              <button type="button" data-remove="${i}">Hapus</button></div>`;
+          });
+        directory.querySelectorAll("[data-remove]").forEach(btn=>btn.onclick=()=>
+          ask("Hapus cadangan ini dari perangkat?",()=>{
+            localStorage.removeItem(entries[+btn.dataset.remove].key);
+            render();
+          }));
+      };
+      render();
+      window.addEventListener("storage", render);
+    }
     const month = $(".calendar");
     if (month) {
       const select = (iso) => {
@@ -211,11 +252,23 @@ function createDesk({
     const e = form.elements,
       status = $("#draftStatus");
     const gallery = [...form.querySelectorAll("[name=gallery]")];
-    backupKey =
-      "mi.live.draft." +
-      user.id +
-      "." +
-      (s?.id || "new-" + (Number(q.get("laporan")) || 0));
+    // Each document writes to a separate slot, even if its URL was duplicated.
+    const report = Number(q.get("laporan")) || 0;
+    const scope = String(s?.id || "new-" + report);
+    const selected = q.get("pulihkan") || q.get("draf");
+    const prior = selected && snapshots().find(b=>b.scope===scope && b.key===prefix+selected);
+    // A normal reload retains its key. Duplicated tabs get independent slots.
+    const reload = performance.getEntriesByType("navigation")[0]?.type === "reload";
+    const slot = reload && prior && !q.has("pulihkan") && (!s || s.updated === prior.updated)
+      ? selected : scope + "." + crypto.randomUUID();
+    backupKey = prefix + slot;
+    const url = new URL(location.href);
+    url.searchParams.delete("pulihkan");
+    // Do not lose the recovery link if the page closes before the first write.
+    if (!prior) {
+      url.searchParams.set("draf", slot);
+      history.replaceState(null,"",url);
+    }
     const refresh = () => {
       const image = cover(form);
       if ($("#crop").getAttribute("src") !== image) $("#crop").src = image;
@@ -242,16 +295,21 @@ function createDesk({
       };
       for (const name of fields) if (e[name]) values[name] = e[name].value;
       try {
-        localStorage.setItem(
-          backupKey,
-          JSON.stringify({
-            values,
-            upload,
-            time: Date.now(),
-            updated: s?.updated,
-          }),
-        );
+        const snapshot = {values, report, version: s?.version, upload, time: Date.now(), updated: s?.updated};
+        let textOnly = false;
+        try {
+          localStorage.setItem(backupKey, JSON.stringify(snapshot));
+        } catch (error) {
+          if (!upload) throw error;
+          textOnly = true;
+          localStorage.setItem(backupKey, JSON.stringify({...snapshot,upload:"",textOnly}));
+        }
         dirty = false;
+        if (url.searchParams.get("draf") !== slot) {
+          url.searchParams.set("draf",slot);
+          history.replaceState(null,"",url);
+        }
+        $("#discardBackup").hidden = false;
         delete status.dataset.error;
         status.textContent =
           "Cadangan otomatis · " +
@@ -259,6 +317,7 @@ function createDesk({
             timeZone: "Asia/Makassar",
           }) +
           " WITA";
+        if (textOnly) status.textContent += " · Foto tidak muat, pilih ulang saat memulihkan.";
       } catch {
         status.dataset.error = "true";
         status.textContent = "Penyimpanan penuh. Simpan draf sebelum keluar.";
@@ -297,49 +356,46 @@ function createDesk({
     };
     const original = Object.fromEntries(new FormData(form));
     original.gallery = gallery.filter((g) => g.checked).map((g) => g.value);
-    let backupData;
-    try {
-      backupData = JSON.parse(localStorage.getItem(backupKey));
-    } catch {}
-    if (backupData && s && s.updated !== backupData.updated) {
-      status.textContent =
-        "Ada versi yang lebih baru. Periksa naskah ini sebelum memulihkan cadangan.";
-      $("#discardBackup").hidden = false;
-      $("#discardBackup").textContent = "Pulihkan cadangan lama";
-      $("#discardBackup").onclick = () =>
-        ask("Ganti isi editor dengan cadangan lama?", () => {
-          restore(backupData.values);
-          upload = backupData.upload || "";
-          update();
-          $("#discardBackup").hidden = true;
-        });
-    } else if (backupData) {
-      upload = backupData.upload || "";
+    const discard = $("#discardBackup");
+    function reset() {
+      clearTimeout(timer);
+      dirty = false;
+      localStorage.removeItem(backupKey);
+      upload = "";
+      form.reset();
+      restore(original);
+      $("#preview").hidden = true;
+      $("#fileName").textContent = "Belum ada foto";
+      discard.hidden = true;
+      status.textContent = "Cadangan tab ini dibuang";
+    }
+    function restoreBackup(entry) {
+      upload = entry.upload || "";
+      e.foto.value = "";
       if (upload) {
         $("#fileName").textContent = "Foto dipulihkan";
         $("#preview").src = upload;
         $("#preview").hidden = false;
       }
-      restore(backupData.values);
-      status.textContent = "Cadangan dipulihkan · " + date(backupData.time);
-      $("#discardBackup").hidden = false;
-      $("#discardBackup").onclick = () =>
-        ask(
-          "Hapus cadangan dan kembali ke versi yang terakhir disimpan?",
-          () => {
-            clearTimeout(timer);
-            dirty = false;
-            localStorage.removeItem(backupKey);
-            upload = "";
-            form.reset();
-            restore(original);
-            $("#preview").hidden = true;
-            $("#fileName").textContent = "Belum ada foto";
-            $("#discardBackup").hidden = true;
-            status.textContent = "Cadangan dibuang";
-          },
-        );
+      restore(entry.values);
+      update();
+      backup();
+      if (!dirty) status.textContent = "Cadangan dipulihkan · " + date(entry.time) + (entry.textOnly?" · Pilih foto kembali.":"");
     }
+    discard.onclick = () => ask("Buang cadangan tab ini dan kembali ke naskah awal?",reset);
+    if (prior) {
+      if (s && s.updated !== prior.updated) {
+        status.textContent = "Versi server telah berubah. Periksa teks sebelum menyimpan.";
+        const restoreOld = document.createElement("button");
+        restoreOld.type = "button";
+        restoreOld.textContent = "Pulihkan cadangan lama";
+        status.after(restoreOld);
+        restoreOld.onclick = () => ask("Ganti isi editor dengan salinan lama?",()=>{
+          restoreBackup(prior);
+          restoreOld.remove();
+        });
+      } else restoreBackup(prior);
+    } else if (selected) status.textContent = "Cadangan tidak ditemukan di perangkat ini.";
     refresh();
     document.querySelectorAll("[data-restore]").forEach(
       (btn) =>

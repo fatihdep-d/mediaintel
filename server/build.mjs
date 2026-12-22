@@ -72,6 +72,16 @@ fs.writeFileSync(
   "const seed=" + JSON.stringify({ ...data, articles: [], extra: [] }),
 );
 execFileSync("php", [
+  ...(process.platform === "win32" && !execFileSync("php", ["-m"], { encoding: "utf8" }).split(/\r?\n/).includes("gd") ? ["-d","extension=gd"] : []),
   "-r",
-  `foreach(glob("release/assets/*.jpg") as $src){$dest=substr($src,0,-3)."webp"; if(!is_file($dest)||filemtime($dest)<filemtime($src)){if(!imagewebp(imagecreatefromjpeg($src),$dest,82))exit(1);}}`,
+  `foreach(glob("release/assets/*.jpg") as $src){
+      foreach (['webp'=>0,'thumb.webp'=>480] as $suffix=>$width) {
+        $dest=substr($src,0,-3).$suffix;
+        if (is_file($dest) && filemtime($dest)>=filemtime($src)) continue;
+        $im=imagecreatefromjpeg($src);
+        if ($width && imagesx($im)>$width) $im=imagescale($im,$width);
+        if(!imagewebp($im,$dest,$width?76:82))exit(1);
+        unset($im);
+      }
+    }`,
 ]);
