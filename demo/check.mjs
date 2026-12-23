@@ -13,9 +13,12 @@ const { createReader } = runInNewContext(
 test("public assets and server shell", () => {
   assert.ok(!readdirSync("release").includes("index.html"));
   assert.ok(
-    readFileSync("runtime-files/head.html", "utf8").includes("/demo.js"),
+    readFileSync("backend/resources/portal/head.html", "utf8").includes(
+      "/portal.js",
+    ),
   );
-  assert.equal(seed.articles.length, 0);
+  assert.ok(!seed.articles && !seed.extra && !seed.views);
+  assert.doesNotMatch(seed.footerLinks, /\.example|\(demo\)|netlify/i);
   for (const name of Object.keys(seed.photos)) {
     assert.ok(files.includes(name + ".jpg"));
     assert.ok(files.includes(name + ".webp"));
@@ -110,7 +113,7 @@ test("responsive layout keeps the role menu, editor and sign-out reachable", () 
     readFileSync("demo/layout.js", "utf8") + ";({createLayout})",
     {},
   );
-  const html = readFileSync("runtime-files/head.html", "utf8");
+  const html = readFileSync("backend/resources/portal/head.html", "utf8");
   assert.match(html, /\/assets\/layout\.css/);
   assert.ok(files.includes("layout.css"));
   for (const admin of [false, true]) {

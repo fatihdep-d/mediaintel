@@ -13,7 +13,7 @@ for (const dir of ["assets", "licenses"])
 for (const file of ["edition.css", "enhancements.css"])
   cpSync("demo/" + file, "dist/" + file);
 write(
-  "dist/demo.js",
+  "dist/portal.js",
   [
     "reader.js",
     "newsroom.js",
@@ -31,20 +31,7 @@ const icons = Object.fromEntries(
     .filter((f) => f.endsWith(".svg"))
     .map((f) => [f.slice(0, -4), read("frontend/icons/" + f, "utf8")]),
 );
-// Read only the literal arrays in the demo seeder. No PHP or DB access.
-const source = read("backend/database/seeders/DatabaseSeeder.php", "utf8");
-function literal(pattern) {
-  const value = source.match(pattern)?.[1];
-  if (!value) throw Error("Check DatabaseSeeder layout");
-  return JSON.parse(value.replaceAll("'", '"'));
-}
-// The demo renderer fills the logo, channel and year slots at runtime.
 const footerLinks = read("frontend/views/footer-links.blade.php", "utf8");
-const extra = JSON.parse(read("demo/edition.json", "utf8"));
-const channels = literal(/\$channels=(\[.*?\]);/);
-const articles = literal(/\$data=(\[[\s\S]*?\]);/);
-const views = literal(/'views'=>(\[.*?\])/);
-if (articles.length !== views.length) throw Error("Missing views");
 const photos = JSON.parse(read("demo/photos.json", "utf8"));
 for (const id of Object.keys(photos))
   if (!readdirSync("frontend/assets").includes(id + ".jpg"))
@@ -54,10 +41,6 @@ write(
   "const seed=" +
     JSON.stringify({
       photos,
-      extra,
-      channels,
-      articles,
-      views,
       icons,
       footerLinks,
     }),

@@ -107,12 +107,16 @@ function createWorkspace({
     const label = (k) => {
       const [, type, stamp] = k.split(".")[0].split("-");
       return stamp
-        ? (type === "manual" ? "Manual" : "Sebelum pemulihan") +
+        ? (type === "manual"
+            ? "Manual"
+            : type === "daily"
+              ? "Otomatis"
+              : "Sebelum pemulihan") +
             " · " +
             date(Number(stamp))
-        : "Otomatis · slot tanggal UTC " + type;
+        : "Cadangan";
     };
-    return `<section class="panel"><h3>Cadangan basis data</h3><p>Cadangan mencakup berita, laporan, komentar, pengaturan, pustaka dan statistik. Berkas foto disimpan terpisah. Cadangan otomatis berganti menurut tanggal UTC.</p>${form("snapshot", button("Buat cadangan", "create"), "actions")}</section>
+    return `<section class="panel"><h3>Cadangan basis data</h3><p>Cadangan mencakup berita, laporan, komentar, pengaturan, pustaka dan statistik. Berkas foto disimpan terpisah. Sistem menyimpan hingga 31 cadangan otomatis harian.</p>${form("snapshot", button("Buat cadangan", "create"), "actions")}</section>
  <section class="panel"><h3>Pemulihan</h3><p>Akun, izin, riwayat keamanan dan log aktivitas saat ini dipertahankan. Semua sesi akan berakhir. Sebelum memulihkan, sistem menyimpan salinan pengaman.</p>${map(db.backups || [], (key) => `<details class="restorePoint"><summary>${label(key)}</summary>${form("snapshot", `<input type="hidden" name="copy" value="${esc(key)}"><label>Kata sandi Admin<input type="password" name="current" required autocomplete="current-password"></label><label>Ketik PULIHKAN<input name="confirm" required pattern="PULIHKAN" autocomplete="off"></label>` + button("Pulihkan basis data", "restore", "btn red", "Ganti data editorial dengan cadangan ini dan akhiri semua sesi?"), "form")}</details>`) || "<p>Belum ada cadangan.</p>"}</section>`;
   }
   function flash() {

@@ -1,4 +1,4 @@
-// Shared by the Laravel portal and the static demo.
+// Carousel controls for the news portal.
 document.querySelectorAll('.slides').forEach(root => {
   const slides = [...root.querySelectorAll('.slide')]
   const dots = [...root.querySelectorAll('[data-slide]')]

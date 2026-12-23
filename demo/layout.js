@@ -31,8 +31,8 @@ function createLayout({ admin, icon, map, form, button, logo, sheet, q }) {
         ...(admin
           ? [
               ["tim", "users", "Tim redaksi"],
-              ["pengaturan", "settings", "Pengaturan"],
-              ["iklan", "chart-no-axes-combined", "Iklan & analitik"],
+              ["pengaturan", "settings", "Profil & kontak"],
+              ["iklan", "chart-no-axes-combined", "Iklan & Google"],
               ["cadangan", "shield-check", "Cadangan data"],
               ["aktivitas", "clock-3", "Aktivitas"],
             ]

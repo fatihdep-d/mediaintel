@@ -21,3 +21,11 @@ node_modules/
 /.netlify/
 /local-news/
 /runtime-files/
+/backend/public/assets/
+/backend/public/licenses/
+/backend/public/portal.js
+/backend/public/seed.js
+/backend/public/edition.css
+/backend/public/enhancements.css
+/backend/resources/portal/head.html
+/backend/resources/portal/photos.json

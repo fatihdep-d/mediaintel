@@ -1,6 +1,5 @@
 {
   "dependencies": {
-    "@netlify/blobs": "11.1.15",
     "diff": "9.0.0",
     "esbuild": "0.28.2",
     "fflate": "0.8.4",

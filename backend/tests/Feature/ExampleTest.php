@@ -2,18 +2,19 @@
 
 namespace Tests\Feature;
 
-// use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Services\PublicationPage;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    /**
-     * A basic test example.
-     */
-    public function test_the_application_returns_a_successful_response(): void
+    public function test_closed_portal_hides_articles_and_seller(): void
     {
-        $response = $this->get('/');
-
-        $response->assertStatus(200);
+        $page = new PublicationPage('https://portal.invalid', [
+            'config' => ['online' => false, 'publisher' => 'ca-pub-1234567890123456'],
+            'stories' => [['id' => 42, 'author' => 1, 'channel' => 1]],
+        ]);
+        $this->assertStringContainsString("Disallow: /\n", $page->machine('/robots.txt')[0]);
+        $this->assertStringNotContainsString('<loc>', $page->machine('/sitemap.xml')[0]);
+        $this->assertStringNotContainsString('pub-', $page->machine('/ads.txt')[0]);
     }
 }

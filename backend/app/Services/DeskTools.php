@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use Illuminate\Database\Capsule\Manager as DB;
+use Illuminate\Support\Facades\DB;
 
 trait DeskTools
 {
@@ -158,7 +158,7 @@ trait DeskTools
                 $this->limit('restore', 4);
                 $this->require($this->text($d, 'confirm', 16) === 'PULIHKAN' && password_verify($this->text($d, 'current', 72), $this->user['password']), 'Periksa kata sandi dan ketik PULIHKAN.', 422);
                 $key = $this->text($d, 'copy', 80, 1);
-                $this->require(preg_match('/^backup-(?:[1-9]|[12]\d|3[01]|(?:manual|safety)-\d{13})\.sqlite$/D', $key) === 1);
+                $this->require(Vault::validName($key));
                 $this->log('Pemulihan basis data', 0);
 
                 return ['snapshot' => 'restore', 'copy' => $key, 'message' => 'Data dipulihkan. Silakan masuk lagi.', 'cookie' => '', 'target' => '/admin/'];
@@ -207,7 +207,7 @@ trait DeskTools
             $query = DB::table('visitors')->whereBetween('day', [$start, date('Y-m-d')]);
             $total = (clone $query)->distinct()->count('visitor');
             $column = match ($period) {
-                'week' => "date(day,'-6 days','weekday 1')",'month' => 'substr(day,1,7)',default => 'day'
+                'week' => 'YEARWEEK(day,3)','month' => 'substr(day,1,7)',default => 'day'
             };
             foreach ($query->selectRaw('min(day) AS stamp, count(distinct visitor) AS n')->groupByRaw($column)->get() as $v) {
                 $buckets[$groups[$v->stamp]]['readers'] = $v->n;

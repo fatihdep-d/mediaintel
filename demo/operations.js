@@ -82,19 +82,19 @@ function createOperations({
       case "pengaturan":
         return wrap(
           "settings",
-          `<div class="tagPreview">${logo}</div>${input("Teks di bawah logo", "tag", 45, cfg.tag)}
+          `<div class="tagPreview">${logo}</div><p class="liveNote">${cfg.online ? "Portal terbuka untuk umum." : "Portal tertutup. Hanya anggota tim yang sudah masuk dan menyelesaikan verifikasi yang dapat melihat isi portal."} <a href="/ruang/iklan">Atur iklan dan layanan Google</a></p>${input("Teks di bawah logo", "tag", 45, cfg.tag)}
 ${map(["logo", "favicon"], (k) => `<label>Ganti ${k} (opsional)<input type="file" accept="image/png,image/webp,image/jpeg" name="${k}"></label>`)}
-<h3>Kontak dan media sosial</h3>${field("Email redaksi", "contact", cfg.contact, 128, "email")}${field("Email kerja sama", "partner", cfg.partner, 128, "email")}
+<h3>Kontak dan media sosial</h3><small>Gunakan tautan HTTPS akun resmi. Kosongkan yang belum tersedia agar ikonnya tidak ditampilkan.</small>${field("Email redaksi", "contact", cfg.contact, 128, "email")}${field("Email kerja sama", "partner", cfg.partner, 128, "email")}
 ${map(["Instagram", "Facebook", "X", "YouTube", "TikTok"], (k) => field(k, k, cfg.social[k], 240, "url", 'placeholder="https://"'))}
 <h3>Identitas perusahaan</h3>${field("Nama perusahaan", "company", cfg.company, 120)}${field("Penanggung jawab", "publisherName", cfg.publisherName, 100)}${field("Alamat kantor", "address", cfg.address, 240)}${field("Telepon kantor", "telephone", cfg.telephone, 45, "tel")}<label>Profil perusahaan<textarea rows="4" maxlength="800" name="about">${esc(cfg.about)}</textarea></label><h3>Penerbitan</h3>
 ${checked("online", "Buka portal untuk publik", cfg.online)}
-<small>Mode publik menghapus contoh dari tampilan, membuka laporan dan komentar, serta mengizinkan pengindeksan. Isi email redaksi dan terbitkan setidaknya satu berita asli dahulu. Naskah yang sudah terbit tetap dapat dibaca melalui tautan pratinjau.</small>
+<small>Mode publik membuka berita, laporan, komentar dan pengindeksan. Lengkapi email redaksi dan terbitkan minimal satu berita asli sebelum membuka portal. Periksa domain dan HTTPS terlebih dahulu.</small>
 ${button("Simpan perubahan", "", "btn", "Simpan pengaturan dan status publik portal?")}`,
         );
       case "iklan":
         return wrap(
           "ads",
-          `<h3>Google AdSense</h3><p>Unit tanpa ID atau tanpa persetujuan pembaca disembunyikan. Tayangan memerlukan persetujuan Google.</p>
+          `<h3>Google AdSense</h3><p class="liveNote">${cfg.publisher ? "ID penayang tersimpan · " + Object.values(cfg.ads).filter(Boolean).length + " unit diaktifkan" : "Belum dikonfigurasi · Iklan nonaktif"}</p><small>Isi ID penayang dari akun Google AdSense, lalu pilih posisi dan centang unit yang akan digunakan. Periksa <a href="/ads.txt" target="_blank" rel="noopener">ads.txt</a> setelah portal dibuka.</small><p>Unit tanpa ID atau tanpa persetujuan pembaca disembunyikan. Tayangan memerlukan persetujuan Google.</p>
 ${field("ID penayang", "publisher", cfg.publisher, 32, "text", 'placeholder="ca-pub-…"')}
 ${map(
   [
@@ -105,7 +105,7 @@ ${map(
   ([key, title]) =>
     `<div class="panel">${checked("on-" + key, title, cfg.ads[key])}<label>Posisi<select name="pos-${key}">${map(["before", "after"], (v, i) => option(v, ["Sebelum ", "Sesudah "][i] + { "home-banner": "topik populer", article: "isi berita", sidebar: "rekomendasi berita" }[key], cfg.positions?.[key] || "after"))}</select></label>${field("ID unit iklan", key, cfg.units?.[key] || cfg.ads[key], 16, "text", 'inputmode="numeric"')}</div>`,
 )}
-<h3>Google Analytics</h3>${field("ID pengukuran", "ga", cfg.ga, 32, "text", 'placeholder="G-…"')}${button("Simpan konfigurasi", "", "btn", "Terapkan pengaturan iklan dan analitik?")}`,
+<h3>Google Analytics 4</h3><small>Masukkan ID pengukuran G-… dari aliran data situs. Kosongkan untuk menonaktifkan.</small>${field("ID pengukuran", "ga", cfg.ga, 32, "text", 'placeholder="G-…"')}<h3>Google Search Console</h3>${field("Token verifikasi situs", "verification", cfg.verification, 160, "text", 'autocomplete="off"')}<small>Untuk properti awalan URL, salin nilai content dari tag HTML Google. Tag muncul di beranda setelah mode publik aktif. Verifikasi kepemilikan di Search Console dan kirim <a href="/sitemap.xml" target="_blank" rel="noopener">sitemap.xml</a>. Properti domain memakai DNS.</small>${button("Simpan konfigurasi", "", "btn", "Simpan pengaturan layanan Google?")}`,
         );
       case "akun": {
         const first = db.mustSecure;
@@ -328,8 +328,7 @@ ${field("Diperbarui", "day", q.get("day"), 10, "date")}`;
     const contact = mail(cfg.contact, "Redaksi"),
       partner = mail(cfg.partner || cfg.contact, "Iklan dan kerja sama");
     const info = (key, value) => ($("#info-" + key).innerHTML = value);
-    $("#info-about").content.lastElementChild.remove();
-    $("#info-editors").content.lastElementChild.remove();
+
     info("editors", $("#info-editors").innerHTML + contact);
     info(
       "corrections",

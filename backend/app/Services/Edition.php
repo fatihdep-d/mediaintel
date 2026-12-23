@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use Illuminate\Database\Capsule\Manager as DB;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PragmaRX\Google2FA\Google2FA;
 use RuntimeException;
@@ -75,23 +75,8 @@ class Edition
     {
         $this->input = $input;
         $this->now = (int) floor(microtime(true) * 1000);
-        $this->photos = json_decode(file_get_contents('runtime-files/photo.json'), true);
-        if (! DB::schema()->hasTable('items')) {
-            $first = $input['initial'] ?? [];
-            $this->require(isset($first['admin'],$first['redaksi']), 'Basis data belum diinisialisasi.', 503);
-            DB::statement('CREATE TABLE items (kind TEXT,id INTEGER,payload TEXT,PRIMARY KEY(kind,id))');
-            DB::statement('CREATE TABLE sessions (token TEXT PRIMARY KEY,actor INTEGER,expires INTEGER,created INTEGER)');
-            DB::statement('CREATE TABLE limits (bucket TEXT PRIMARY KEY,hits INTEGER,expires INTEGER)');
-            DB::statement('CREATE TABLE traffic (story INTEGER,day TEXT,hits INTEGER,PRIMARY KEY(story,day))');
-            foreach (['admin', 'redaksi'] as $i => $role) {
-                $this->put('staff', $i + 1, ['id' => $i + 1, 'role' => $role, 'login' => $role, 'name' => ucfirst($role).' MediaIntelektual', 'password' => $first[$role], 'active' => true, 'bio' => '', 'avatar' => '']);
-            }
-            $this->put('config', 1, ['tag' => 'Portal Berita Indonesia', 'online' => false, 'contact' => '', 'partner' => '', 'ga' => '', 'publisher' => '', 'breaking' => 0, 'social' => [], 'ads' => []]);
-            $this->put('channels', 1, ['Daerah', 'Nasional', 'Ekobis', 'Hukum', 'Sulawesi', 'Olahraga', 'Pendidikan', 'Politik', 'Cek Fakta']);
-        }
-        $this->migrateSessions();
-        DB::statement('CREATE TABLE IF NOT EXISTS visitors(day TEXT, visitor TEXT, PRIMARY KEY(day,visitor)) WITHOUT ROWID');
-        $this->config = $this->get('config', 1);
+        $this->photos = json_decode(file_get_contents(resource_path('portal/photos.json')), true, 512, JSON_THROW_ON_ERROR);
+        $this->config = $this->get('config', 1) ?? throw new RuntimeException('Portal belum dikonfigurasi.', 503);
         $this->channels = $this->get('channels', 1);
         $this->actors = array_column($this->all('staff'), null, 'id');
         $this->session = hash('sha256', $input['cookie'] ?? '');
@@ -99,6 +84,12 @@ class Edition
         if ($id && ($this->actors[$id]['active'] ?? false)) {
             $this->user = $this->actors[$id];
         }
+        if ($input['method'] !== 'TICK') {
+            return;
+        }
+        DB::table('sessions')->where('expires', '<=', time())->delete();
+        DB::table('limits')->where('expires', '<=', time())->delete();
+        DB::table('visitors')->where('day', '<', date('Y-m-d', strtotime('-89 days')))->delete();
         foreach ($this->all('stories') as $s) {
             if ($s['status'] === 'Terjadwal' && $s['time'] <= $this->now) {
                 $s['time'] = $this->get('live', $s['id'])['time'] ?? $s['time'];
@@ -116,7 +107,10 @@ class Edition
     private function log(string $event, int $object): void
     {
         $this->put('log', $this->nextId(), ['event' => $event, 'object' => $object, 'by' => $this->user['name'] ?? 'Sistem', 'time' => $this->now]);
-        DB::statement("DELETE FROM items WHERE kind='log' AND id NOT IN (SELECT id FROM items WHERE kind='log' ORDER BY id DESC LIMIT 500)");
+        $cutoff = DB::table('items')->where('kind', 'log')->orderByDesc('id')->offset(500)->limit(1)->value('id');
+        if ($cutoff) {
+            DB::table('items')->where('kind', 'log')->where('id', '<=', $cutoff)->delete();
+        }
     }
 
     private function limit(string $scope, int $max): void
@@ -124,7 +118,7 @@ class Edition
         $bucket = hash('sha256', $scope.'-'.$this->input['ip']);
         DB::table('limits')->where('expires', '<=', time())->delete();
         $this->require(DB::table('limits')->where('bucket', $bucket)->value('hits') < $max, 'Terlalu banyak percobaan. Coba lagi dalam beberapa menit.', 429);
-        DB::statement('INSERT INTO limits VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1', [$bucket, time() + 600]);
+        DB::statement('INSERT INTO limits VALUES(?,1,?) ON DUPLICATE KEY UPDATE hits=hits+1', [$bucket, time() + 600]);
         $this->changed = true;
     }
 
@@ -204,7 +198,7 @@ class Edition
         imagejpeg($img, null, 84);
         $clean = ob_get_clean();
         $ref = bin2hex(random_bytes(24)).'.jpg';
-        $this->media[$ref] = base64_encode($clean);
+        $this->media[$ref] = $clean;
         $url = '/media/'.$ref;
         if ($public) {
             $id = $this->nextId();
@@ -470,8 +464,8 @@ class Edition
                 break;
             case 'ads':
                 $settings = $this->config;
-                foreach (['ga' => '/^G-[A-Z0-9]+$/D', 'publisher' => '/^ca-pub-\d{16}$/D'] as $key => $pattern) {
-                    $v = $this->text($d, $key, 32);
+                foreach (['verification' => '/^[a-zA-Z0-9_-]{10,160}$/D', 'ga' => '/^G-[A-Z0-9]+$/D', 'publisher' => '/^ca-pub-\d{16}$/D'] as $key => $pattern) {
+                    $v = $this->text($d, $key, $key === 'verification' ? 160 : 32);
                     $this->require(! $v || preg_match($pattern, $v), 'Periksa ID Google.', 422);
                     $settings[$key] = $v;
                 }
@@ -482,6 +476,7 @@ class Edition
                     $pos = $d['pos-'.$key] ?? 'after';
                     $this->require(in_array($pos, ['before', 'after'], true), 'Posisi iklan tidak valid.', 422);
                     $settings['positions'][$key] = $pos;
+                    $this->require(! isset($d['on-'.$key]) || ($settings['publisher'] && $v), 'Lengkapi ID penayang dan ID unit sebelum mengaktifkan slot iklan.', 422);
                     $settings['ads'][$key] = isset($d['on-'.$key]) ? $v : '';
                 }
                 $this->put('config', 1, $settings);
@@ -500,28 +495,24 @@ class Edition
         $secured = $this->enrolled($actor);
         $account = $private && $path === '/ruang/akun';
         $admin = $private && $secured && $actor['role'] === 'admin';
-        $live = $this->all('live');
+        // Login and pre-enrollment pages do not need the editorial catalogue.
+        $live = in_array($path, ['/admin', '/redaksi'], true) || (! $this->config['online'] && ! $secured) ? [] : $this->all('live');
         $items = $private ? array_values(array_filter($this->all('stories'), fn ($s) => $admin || $s['author'] === $actor['id'])) : $live;
         if ($private && ! $secured) {
             $items = [];
         }
         $liveById = array_column($live, null, 'id');
-        $sample = false;
-        if (! $private && ! $this->config['online']) {
-            $items = array_merge($items, json_decode(file_get_contents('runtime-files/samples.json'), true));
-            $sample = true;
-        }
         $search = mb_strtolower(trim($this->input['query'] ?? ''));
         $ids = array_column($items, 'id');
         $current = collect($items)->firstWhere('id', $article);
-        if ($current && ! $sample && ! $actor && $this->input['method'] === 'GET') {
-            DB::statement('INSERT INTO traffic VALUES(?,?,1) ON CONFLICT(story,day) DO UPDATE SET hits=hits+1', [$article, date('Y-m-d')]);
+        if ($current && ! $actor && $this->input['method'] === 'GET') {
+            DB::statement('INSERT INTO traffic VALUES(?,?,1) ON DUPLICATE KEY UPDATE hits=hits+1', [$article, date('Y-m-d')]);
             $this->changed = true;
         }
         $visitor = $this->input['visitor'] ?? '';
-        if (! $actor && ! $sample && $this->input['method'] === 'GET' && preg_match('/^[0-9a-f]{32}$/D', $visitor) && ($current || in_array($path, ['/', '/lapor', '/terpopuler', '/tentang', '/kontak', '/privasi', '/tim-redaksi', '/koreksi'], true) || str_starts_with($path, '/penulis/'))) {
+        if (! $actor && $this->input['method'] === 'GET' && preg_match('/^[0-9a-f]{32}$/D', $visitor) && ($current || in_array($path, ['/', '/lapor', '/terpopuler', '/tentang', '/kontak', '/privasi', '/tim-redaksi', '/koreksi'], true) || str_starts_with($path, '/penulis/'))) {
             if (DB::table('visitors')->insertOrIgnore(['day' => date('Y-m-d'), 'visitor' => hash('sha256', $visitor)])) {
-                DB::table('visitors')->where('day', '<', date('Y-m-d', strtotime('-89 days')))->delete();
+
                 $this->changed = true;
             }
             $track = true;
@@ -582,13 +573,14 @@ class Edition
             }
             $users[] = array_intersect_key($u, array_flip($fields));
         }
-        if ($sample) {
-            $users[] = ['id' => 0, 'name' => 'Contoh redaksi', 'role' => 'redaksi', 'active' => false];
-        }
+
         $reports = $private && $secured ? array_values(array_filter($this->all('reports'), fn ($r) => $admin || ($r['assignee'] ?? 0) === $actor['id'])) : [];
         $comments = array_values(array_filter($this->all('comments'), fn ($c) => $admin || ($article && $c['approved'] && $c['story'] === $article && $current)));
 
         $config = $this->config;
+        if (! $config['online'] && ! $secured) {
+            $config = ['online' => false, 'tag' => $config['tag'], 'contact' => '', 'social' => [], 'ads' => [], 'breaking' => 0];
+        }
         if (! $admin) {
             unset($config['units']);
         }
@@ -611,6 +603,9 @@ class Edition
 
     public function fileAllowed(string $path): bool
     {
+        if (! $this->config['online'] && ! $this->enrolled($this->user)) {
+            return false;
+        }
         foreach ($this->all('live') as $s) {
             if ($s['image'] === $path || (str_contains($s['body'], '('.$path.')') && in_array($path, array_column($this->all('library'), 'image'), true))) {
                 return true;

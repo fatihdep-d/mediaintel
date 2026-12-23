@@ -2,26 +2,14 @@
 
 namespace App\Services;
 
-use Illuminate\Database\Capsule\Manager as DB;
+use Illuminate\Support\Facades\DB;
 use PragmaRX\Google2FA\Google2FA;
 
 trait StaffSecurity
 {
-    private function migrateSessions(): void
-    {
-        if ($this->get('schema', 1)) {
-            return;
-        }
-        // Pre-migration sessions have no proof of step-up authentication.
-        DB::table('sessions')->delete();
-        DB::statement("ALTER TABLE sessions ADD COLUMN device TEXT NOT NULL DEFAULT ''");
-        DB::statement("ALTER TABLE sessions ADD COLUMN pending TEXT");
-        $this->put('schema', 1, ['sessions' => 2]);
-    }
-
     private function enrolled(?array $u): bool
     {
-        return !empty($u['secured']) && !empty($u['otp']);
+        return ! empty($u['secured']) && ! empty($u['otp']);
     }
 
     private function newSession(array $member): string
@@ -36,6 +24,7 @@ trait StaffSecurity
             'pending' => empty($member['otp']) ? (new Google2FA)->generateSecretKey(32) : null,
         ]);
         $this->changed = true;
+
         return $token;
     }
 
@@ -59,12 +48,13 @@ trait StaffSecurity
         }
         $others->delete();
         $this->log('Cabut sesi', $this->user['id']);
+
         return ['message' => 'Perangkat lain telah dikeluarkan.'];
     }
 
     private function changePassword(array &$member, array $d): void
     {
-        $this->require(!password_verify($this->text($d, 'password', 72, 12), $member['password']), 'Gunakan kata sandi yang berbeda.', 422);
+        $this->require(! password_verify($this->text($d, 'password', 72, 12), $member['password']), 'Gunakan kata sandi yang berbeda.', 422);
         $member['password'] = $this->password($d);
     }
 
@@ -75,7 +65,7 @@ trait StaffSecurity
         $member = collect($this->actors)->first(fn ($u) => $u['login'] === $name);
         $key = hash('sha256', $this->text($d, 'recovery', 80, 1));
         $this->require(hash_equals($member['recovery'] ?? str_repeat('0', 64), $key)
-            && !empty($member['active']) && $this->enrolled($member)
+            && ! empty($member['active']) && $this->enrolled($member)
             && $member['role'] === ($d['role'] ?? ''), 'Periksa data pemulihan dan kode autentikasi.', 401);
         $this->otp($member, $d);
         $this->changePassword($member, $d);
@@ -83,6 +73,7 @@ trait StaffSecurity
         $this->put('staff', $member['id'], $member);
         DB::table('sessions')->where('actor', $member['id'])->delete();
         $this->log('Pemulihan kata sandi', $member['id']);
+
         return ['target' => '/'.$member['role'].'/', 'message' => 'Kata sandi diganti. Masuk dengan kode autentikator berikutnya dan buat kode pemulihan baru di Akun.'];
     }
 
@@ -91,20 +82,20 @@ trait StaffSecurity
         $u = $this->user;
         $this->limit('account', 10);
         $this->require(password_verify($this->text($d, 'current', 72), $u['password']), 'Kata sandi saat ini salah.');
-        $first = !$this->enrolled($u);
-        $this->require($first ? $action === 'enable' : in_array($action, ['update','recovery'], true));
+        $first = ! $this->enrolled($u);
+        $this->require($first ? $action === 'enable' : in_array($action, ['update', 'recovery'], true));
         if (empty($u['otp'])) {
             $u['otp'] = DB::table('sessions')->where('token', $this->session)->value('pending');
-            $this->require(!empty($u['otp']), 'Masuk kembali untuk menyiapkan autentikator.', 401);
+            $this->require(! empty($u['otp']), 'Masuk kembali untuk menyiapkan autentikator.', 401);
             unset($u['lastOtp']);
         }
         $u['name'] = $this->text($d, 'name', 60, 1);
         $u['bio'] = $this->text($d, 'bio', 250);
-        if ($first || !empty($d['password'])) {
+        if ($first || ! empty($d['password'])) {
             $this->changePassword($u, $d);
         }
         $this->otp($u, $d);
-        if (!$first && !empty($d['image'])) {
+        if (! $first && ! empty($d['image'])) {
             $u['avatar'] = $this->saveImage($d, '', true);
         }
         unset($u['pending']);
@@ -118,6 +109,7 @@ trait StaffSecurity
         DB::table('sessions')->where('actor', $u['id'])->delete();
         $out['cookie'] = $this->newSession($u);
         $this->log('Keamanan akun', $u['id']);
+
         return $out;
     }
 }
